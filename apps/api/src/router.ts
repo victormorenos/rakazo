@@ -79,7 +79,7 @@ export function createRouter(deps: RouterDeps) {
       const actor = context.actor;
       const user = await deps.prisma.user.findUniqueOrThrow({ where: { id: actor.userId } });
       const cred = await deps.prisma.userModelCredential.findFirst({
-        where: { userId: actor.userId, isDefault: true },
+        where: { userId: actor.userId, workspaceId: actor.workspaceId, isDefault: true },
       });
       const settings = await deps.prisma.deploymentSettings.findUnique({
         where: { id: "default" },
@@ -144,6 +144,7 @@ export function createRouter(deps: RouterDeps) {
           label: row.label,
           hasKey: true,
           isDefault: row.isDefault,
+          defaultModel: row.defaultModel,
         }));
       }),
       connect: authed.models.connect.handler(async ({ context, input }) => {
@@ -179,10 +180,37 @@ export function createRouter(deps: RouterDeps) {
         return { status: "connected" as const, credential };
       }),
       setDefault: authed.models.setDefault.handler(async ({ context, input }) => {
-        await deps.prisma.userModelCredential.updateMany({
-          where: { userId: context.actor.userId, provider: input.provider },
-          data: { defaultModel: input.modelId, isDefault: true },
+        const knownModel = [...listPiCatalog(), scriptedCatalogEntry].some(
+          (entry) => entry.provider === input.provider && entry.id === input.modelId,
+        );
+        if (!knownModel) {
+          throw new ORPCError("BAD_REQUEST", {
+            message: `Unknown model ${input.provider}/${input.modelId}. Refresh the model catalog and try again.`,
+          });
+        }
+        const credential = await deps.prisma.userModelCredential.findFirst({
+          where: {
+            userId: context.actor.userId,
+            workspaceId: context.actor.workspaceId,
+            provider: input.provider,
+          },
+          orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
         });
+        if (!credential) {
+          throw new ORPCError("BAD_REQUEST", {
+            message: "Connect this provider before making it the default model.",
+          });
+        }
+        await deps.prisma.$transaction([
+          deps.prisma.userModelCredential.updateMany({
+            where: { userId: context.actor.userId, workspaceId: context.actor.workspaceId },
+            data: { isDefault: false },
+          }),
+          deps.prisma.userModelCredential.update({
+            where: { id: credential.id },
+            data: { defaultModel: input.modelId, isDefault: true },
+          }),
+        ]);
         return { ok: true as const };
       }),
     },
@@ -1177,20 +1205,41 @@ async function persistModelCredential(
       ciphertext: stored.ciphertext,
     },
   });
-  await deps.prisma.userModelCredential.updateMany({
-    where: { userId: actor.userId },
-    data: { isDefault: false },
-  });
-  const cred = await deps.prisma.userModelCredential.create({
-    data: {
-      userId: actor.userId,
-      workspaceId: actor.workspaceId,
-      provider: input.provider,
-      label: input.label ?? input.provider,
-      secretId: secret.id,
-      isDefault: true,
-      defaultModel: input.modelId ?? deps.env.defaultModel,
-    },
+  const cred = await deps.prisma.$transaction(async (tx) => {
+    const existing = await tx.userModelCredential.findFirst({
+      where: {
+        userId: actor.userId,
+        workspaceId: actor.workspaceId,
+        provider: input.provider,
+      },
+      orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+    });
+    await tx.userModelCredential.updateMany({
+      where: { userId: actor.userId, workspaceId: actor.workspaceId },
+      data: { isDefault: false },
+    });
+    if (existing) {
+      return tx.userModelCredential.update({
+        where: { id: existing.id },
+        data: {
+          label: input.label ?? input.provider,
+          secretId: secret.id,
+          isDefault: true,
+          defaultModel: input.modelId ?? existing.defaultModel ?? deps.env.defaultModel,
+        },
+      });
+    }
+    return tx.userModelCredential.create({
+      data: {
+        userId: actor.userId,
+        workspaceId: actor.workspaceId,
+        provider: input.provider,
+        label: input.label ?? input.provider,
+        secretId: secret.id,
+        isDefault: true,
+        defaultModel: input.modelId ?? deps.env.defaultModel,
+      },
+    });
   });
   return {
     id: cred.id,
@@ -1198,6 +1247,7 @@ async function persistModelCredential(
     label: cred.label,
     hasKey: true,
     isDefault: true,
+    defaultModel: cred.defaultModel,
   };
 }
 

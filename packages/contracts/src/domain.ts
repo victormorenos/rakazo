@@ -169,6 +169,7 @@ export const ModelCredentialSchema = z.object({
   label: z.string(),
   hasKey: z.boolean(),
   isDefault: z.boolean(),
+  defaultModel: z.string().nullable(),
 });
 
 export const DeploymentSettingsSchema = z.object({

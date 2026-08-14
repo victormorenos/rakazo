@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { rpc } from "../lib/rpc";
+import { type CatalogEntry, providerHint } from "./model-config";
 
 const QUESTIONS = [
   {
@@ -25,29 +26,6 @@ const QUESTIONS = [
     ],
   },
 ];
-
-type CatalogEntry = {
-  provider: string;
-  providerName?: string;
-  id: string;
-  label: string;
-  billing: string;
-  auth?: "api-key" | "oauth" | "both";
-  oauthLabel?: string;
-  subscription?: boolean;
-  signIn?: "device-code";
-};
-
-function providerHint(entry: CatalogEntry) {
-  if (entry.signIn === "device-code") {
-    if (entry.provider === "openai-codex") return "ChatGPT Plus/Pro";
-    if (entry.provider === "github-copilot") return "Copilot";
-    if (entry.provider === "xai") return "SuperGrok / key";
-    return "Sign in";
-  }
-  if (entry.auth === "oauth") return "Skip or deploy key";
-  return "API key";
-}
 
 export function OnboardingPage() {
   const navigate = useNavigate();
@@ -229,9 +207,7 @@ export function OnboardingPage() {
                   <span className="text-[15px] text-[#ECECEE]">
                     {entry.providerName ?? entry.provider}
                   </span>
-                  <span className="text-[12px] text-[#85858A]">
-                    {providerHint(entry)}
-                  </span>
+                  <span className="text-[12px] text-[#85858A]">{providerHint(entry)}</span>
                 </button>
               ))}
             </div>

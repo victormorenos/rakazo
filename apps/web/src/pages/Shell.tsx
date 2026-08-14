@@ -20,6 +20,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { authClient } from "../lib/auth";
 import { rpc } from "../lib/rpc";
 import { HostComputerPrompt } from "./HostComputerPrompt";
+import { ModelsOverlay } from "./ModelsOverlay";
 import { PluginsOverlay } from "./PluginsOverlay";
 import { RoutineSchedule } from "./RoutineSchedule";
 import { WindowChrome } from "./WindowChrome";
@@ -38,6 +39,7 @@ export function ShellPage() {
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [computer, setComputer] = useState<ComputerStatus | null>(null);
   const [pluginsOpen, setPluginsOpen] = useState(false);
+  const [modelsOpen, setModelsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [booting, setBooting] = useState(false);
   const [routineDraft, setRoutineDraft] = useState({
@@ -326,6 +328,17 @@ export function ShellPage() {
         <div className="relative">
           {menuOpen ? (
             <div className="absolute bottom-14 left-3 right-3 rounded-2xl border border-[#2A2A2F] bg-[#1A1A1D] p-2 shadow-[0_22px_50px_rgba(0,0,0,.55)]">
+              <button
+                type="button"
+                className="flex w-full items-center gap-3 rounded-[11px] px-3 py-2.5 hover:bg-[#232327]"
+                onClick={() => {
+                  setModelsOpen(true);
+                  setMenuOpen(false);
+                }}
+              >
+                <span className="text-[#9A9AA0]">◈</span>
+                <span className="flex-1 text-left text-[14.5px] text-[#ECECEE]">Models</span>
+              </button>
               <button
                 type="button"
                 className="flex w-full items-center gap-3 rounded-[11px] px-3 py-2.5 hover:bg-[#232327]"
@@ -698,6 +711,7 @@ export function ShellPage() {
       </aside>
 
       {pluginsOpen ? <PluginsOverlay onClose={() => setPluginsOpen(false)} /> : null}
+      {modelsOpen ? <ModelsOverlay onClose={() => setModelsOpen(false)} /> : null}
 
       {booting ? (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-[22px] bg-[rgba(4,4,5,.96)]">
