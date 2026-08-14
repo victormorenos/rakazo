@@ -56,12 +56,29 @@ WEB_ALLOWED_HOSTS=steverakazo.professordoiphone.com.br
 
 Use [nginx/rakazo.conf.example](nginx/rakazo.conf.example) as the separate
 Rakazo virtual host after reviewing the existing Nginx configuration. It
-already names `steverakazo.professordoiphone.com.br` and proxies only to the
-loopback Web binding. `WEB_ALLOWED_HOSTS` is a comma-separated Vite preview
-allowlist; use hostnames only, without a scheme or port. Keep Cloudflare's
-TLS/origin mode consistent with the certificate configuration on the host;
-never commit certificate or key material. The hostname is not changed when
-Rakazo moves to OVHcloud.
+serves the Certbot HTTP-01 webroot on port 80, redirects the rest to HTTPS,
+and proxies HTTPS traffic (including WebSockets and long-running requests)
+only to the loopback Web binding. The expected certificate paths are
+`/etc/letsencrypt/live/steverakazo.professordoiphone.com.br/`; never commit
+certificate or key material. `WEB_ALLOWED_HOSTS` is a comma-separated Vite
+preview allowlist; use hostnames only, without a scheme or port. The hostname
+is not changed when Rakazo moves to OVHcloud.
+
+Create the ACME webroot before issuing or renewing the certificate:
+
+```bash
+sudo install -d -m 755 /www/wwwroot/steverakazo-acme
+sudo certbot certonly --webroot \
+  -w /www/wwwroot/steverakazo-acme \
+  -d steverakazo.professordoiphone.com.br
+```
+
+On a host that does not have the certificate yet, enable only the port-80
+ACME block first; do not load the final port-443 block until both certificate
+files exist. After issuance, install the complete template, validate, and
+reload Nginx. Keep the Certbot renewal timer enabled and use a deploy hook
+that runs `nginx -t` before the reload. The same webroot and certificate paths
+can be recreated on the future OVHcloud VPS.
 
 `OPENROUTER_API_KEY` may remain empty. Keep `AGENT_RUNTIME=pi` and
 `SANDBOX_PROVIDER=docker`; connect OpenAI Codex/ChatGPT Plus or Pro during

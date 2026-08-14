@@ -62,9 +62,17 @@ WEB_HOST_PORT=5173
 
 Use `ops/nginx/rakazo.conf.example` as the separate Nginx virtual host after
 reviewing the existing configuration. It is already scoped to the permanent
-hostname and proxies to the loopback Web binding. Keep API, PostgreSQL,
-supervisor, and bot ports private. Do not commit certificate/key material; the
-Cloudflare TLS mode must match the origin certificate configuration.
+hostname, serves `/www/wwwroot/steverakazo-acme` for Certbot HTTP-01, redirects
+HTTP to HTTPS, and proxies HTTPS to the loopback Web binding. The issued
+certificate paths are `/etc/letsencrypt/live/steverakazo.professordoiphone.com.br/`;
+do not commit certificate/key material. Keep API, PostgreSQL, supervisor, and
+bot ports private, and keep Cloudflare's TLS mode aligned with the origin
+certificate configuration.
+
+For renewal, keep Certbot's timer enabled and use a deploy hook that runs
+`nginx -t` before reloading Nginx. During the OVHcloud migration, recreate the
+same ACME webroot and certificate path layout (or reissue the certificate
+there) after moving the Cloudflare DNS record.
 
 For diagnostics before or during DNS propagation, use an SSH tunnel to the
 loopback Web port instead of exposing a temporary public binding. The hostname

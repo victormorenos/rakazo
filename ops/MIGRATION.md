@@ -91,6 +91,24 @@ WEB_BIND_ADDRESS=127.0.0.1
 WEB_ALLOWED_HOSTS=steverakazo.professordoiphone.com.br
 ```
 
+On the new VPS, recreate the ACME webroot and issue the certificate after
+Cloudflare points the hostname to the new address. The Nginx template expects
+these paths:
+
+```bash
+sudo install -d -m 755 /www/wwwroot/steverakazo-acme
+sudo certbot certonly --webroot \
+  -w /www/wwwroot/steverakazo-acme \
+  -d steverakazo.professordoiphone.com.br
+```
+
+Before issuance, serve only the port-80 ACME block; enable the final port-443
+block from `ops/nginx/rakazo.conf.example` after both certificate files exist.
+Then run `nginx -t` and reload Nginx. Certbot's renewal timer should remain
+enabled; use a deploy hook that tests the configuration before reloading. The
+certificate files are host-local and must be reissued or securely provisioned
+on OVHcloud; they are not part of the Rakazo backup or Git repository.
+
 Ensure the required directories exist and are owned appropriately for Docker
 before restore:
 
