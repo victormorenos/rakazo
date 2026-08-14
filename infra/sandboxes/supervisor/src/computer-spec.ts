@@ -1,5 +1,7 @@
 export const COMPUTER_IMAGE = process.env.RAKAZO_COMPUTER_IMAGE ?? "rakazo/computer:local";
 export const SCREEN_HOST = process.env.SANDBOX_SCREEN_HOST ?? "127.0.0.1";
+export const RAKAZO_PROJECT =
+  process.env.RAKAZO_PROJECT_NAME ?? process.env.COMPOSE_PROJECT_NAME ?? "rakazo";
 
 export interface ComputerCreateInput {
   name: string;
@@ -37,6 +39,7 @@ export function containerCreateOptions(input: ComputerCreateInput) {
     ],
     Labels: {
       "rakazo.managed": "true",
+      "rakazo.project": RAKAZO_PROJECT,
       "rakazo.botId": input.botId,
       "rakazo.workspaceId": input.workspaceId,
     },

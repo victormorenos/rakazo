@@ -1,24 +1,38 @@
+name: ${COMPOSE_PROJECT_NAME:-rakazo}
+
 services:
   postgres:
     image: postgres:16
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: rakazo
-      POSTGRES_PASSWORD: rakazo
-      POSTGRES_DB: rakazo
+      POSTGRES_USER: ${POSTGRES_USER:-rakazo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-rakazo}
+    # Loopback-only by default. Keep this binding private on a VPS; the API
+    # talks to Postgres over the Compose network instead.
     ports:
-      - "127.0.0.1:5433:5432"
+      - "${POSTGRES_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - type: bind
+        source: ${RAKAZO_POSTGRES_DATA_HOST_DIR:-./postgres}
+        target: /var/lib/postgresql/data
+    networks:
+      - backend
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rakazo"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-rakazo} -d ${POSTGRES_DB:-rakazo}",
+        ]
       interval: 3s
       timeout: 5s
       retries: 20
+      start_period: 5s
 
   supervisor:
     build:
-      context: ../sandboxes/supervisor
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: infra/sandboxes/supervisor/Dockerfile
     env_file:
       - ../../.env
     environment:
@@ -27,13 +41,28 @@ services:
       SUPERVISOR_PORT: "7091"
       DOCKER_SOCKET: /var/run/docker.sock
       RAKAZO_COMPUTER_IMAGE: rakazo/computer:local
+      RAKAZO_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-rakazo}
       SANDBOX_SCREEN_NETWORK: internal
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ../../data:/data
+      - type: bind
+        source: ${RAKAZO_DATA_HOST_DIR:-./data}
+        target: /data
+    networks:
+      - internal
     depends_on:
       computer:
         condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:7091/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\"",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
 
   computer:
     image: rakazo/computer:local
@@ -41,61 +70,123 @@ services:
       context: ../sandboxes/computer
     command: ["true"]
     restart: "no"
+    networks:
+      - internal
 
   api:
     build:
       context: ../..
       dockerfile: infra/compose/Dockerfile
     command: ["bash", "-lc", "pnpm --filter @rakazo/db generate && pnpm --filter @rakazo/db exec prisma migrate deploy && pnpm --filter @rakazo/api start"]
+    restart: unless-stopped
     env_file:
       - ../../.env
     environment:
-      DATABASE_URL: postgres://rakazo:rakazo@postgres:5432/rakazo
+      DATABASE_URL: postgresql://${POSTGRES_USER:-rakazo}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-rakazo}
       DATA_DIR: /data
       SANDBOX_SUPERVISOR_URL: http://supervisor:7091
-      WAKEUP_DRIVER: graphile
-      SANDBOX_PROVIDER: docker
-      AGENT_RUNTIME: pi
+      WAKEUP_DRIVER: ${WAKEUP_DRIVER:-graphile}
+      SANDBOX_PROVIDER: ${SANDBOX_PROVIDER:-docker}
+      AGENT_RUNTIME: ${AGENT_RUNTIME:-pi}
+      API_PORT: ${API_CONTAINER_PORT:-3100}
     ports:
-      - "3100:3100"
+      - "${API_BIND_ADDRESS:-127.0.0.1}:${API_HOST_PORT:-3100}:${API_CONTAINER_PORT:-3100}"
     volumes:
-      - ../../data:/data
+      - type: bind
+        source: ${RAKAZO_DATA_HOST_DIR:-./data}
+        target: /data
+    networks:
+      - internal
+      - backend
     depends_on:
       postgres:
         condition: service_healthy
+      supervisor:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:${API_CONTAINER_PORT:-3100}/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\"",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
 
   worker:
     build:
       context: ../..
       dockerfile: infra/compose/Dockerfile
     command: ["pnpm", "--filter", "@rakazo/worker", "start"]
+    restart: unless-stopped
     env_file:
       - ../../.env
     environment:
-      DATABASE_URL: postgres://rakazo:rakazo@postgres:5432/rakazo
+      DATABASE_URL: postgresql://${POSTGRES_USER:-rakazo}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-rakazo}
       DATA_DIR: /data
       SANDBOX_SUPERVISOR_URL: http://supervisor:7091
-      WAKEUP_DRIVER: graphile
-      SANDBOX_PROVIDER: docker
-      AGENT_RUNTIME: pi
+      WAKEUP_DRIVER: ${WAKEUP_DRIVER:-graphile}
+      SANDBOX_PROVIDER: ${SANDBOX_PROVIDER:-docker}
+      AGENT_RUNTIME: ${AGENT_RUNTIME:-pi}
     volumes:
-      - ../../data:/data
+      - type: bind
+        source: ${RAKAZO_DATA_HOST_DIR:-./data}
+        target: /data
+    networks:
+      - internal
+      - backend
     depends_on:
       postgres:
         condition: service_healthy
+      supervisor:
+        condition: service_healthy
+    healthcheck:
+      # The worker has no HTTP endpoint. Its long-lived tsx process is the
+      # liveness signal; the deploy script also checks this health state and
+      # recent logs before reporting success.
+      test:
+        [
+          "CMD-SHELL",
+          "node -e 'const fs=require(\"node:fs\");let ok=false;for(const pid of fs.readdirSync(\"/proc\")){if(!/^\\d+$/.test(pid))continue;try{const cmd=fs.readFileSync(\"/proc/\"+pid+\"/cmdline\",\"utf8\");const cwd=fs.readlinkSync(\"/proc/\"+pid+\"/cwd\");if(cmd.includes(\"src/index.ts\")&&(cmd.includes(\"worker\")||cwd.endsWith(\"/apps/worker\"))){ok=true;break}}catch{}}process.exit(ok?0:1)'",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
 
   web:
     build:
       context: ../..
       dockerfile: infra/compose/Dockerfile
-    command: ["pnpm", "--filter", "@rakazo/web", "preview", "--host", "0.0.0.0", "--port", "5173"]
+    command: ["pnpm", "--filter", "@rakazo/web", "preview", "--host", "0.0.0.0", "--port", "${WEB_CONTAINER_PORT:-5173}"]
+    restart: unless-stopped
+    env_file:
+      - ../../.env
     environment:
-      API_PROXY_TARGET: http://api:3100
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      API_PROXY_TARGET: http://api:${API_CONTAINER_PORT:-3100}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set in .env}
+      WEB_PORT: ${WEB_CONTAINER_PORT:-5173}
     ports:
-      - "5173:5173"
+      - "${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_HOST_PORT:-5173}:${WEB_CONTAINER_PORT:-5173}"
+    networks:
+      - internal
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:${WEB_CONTAINER_PORT:-5173}/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\"",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
 
-volumes:
-  pgdata:
+networks:
+  internal:
+    name: ${COMPOSE_PROJECT_NAME:-rakazo}_internal
+  backend:
+    name: ${COMPOSE_PROJECT_NAME:-rakazo}_backend

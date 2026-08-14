@@ -33,6 +33,8 @@ describe("graphical computer spec", () => {
     expect(options.HostConfig.ShmSize).toBeGreaterThanOrEqual(256 * 1024 * 1024);
     expect(options.HostConfig.ReadonlyPaths).toContain("/usr/share/novnc");
     expect(options.HostConfig.NetworkMode).toBe("rakazo_default");
+    expect(options.Labels?.["rakazo.managed"]).toBe("true");
+    expect(options.Labels?.["rakazo.project"]).toBe("rakazo");
   });
 
   it("ships a browser desktop, not a fullscreen terminal", () => {

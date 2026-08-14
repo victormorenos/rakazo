@@ -13,6 +13,7 @@ import {
   COMPUTER_IMAGE,
   containerCreateOptions,
   containerNameFor,
+  RAKAZO_PROJECT,
   type SandboxInput,
   screenUrlFor,
   xdotoolCommand,
@@ -315,7 +316,13 @@ async function ensureComputerImage() {
 async function findBotContainer(botId: string, workspaceId: string) {
   const listed = await docker.listContainers({
     all: true,
-    filters: { label: [`rakazo.botId=${botId}`, `rakazo.workspaceId=${workspaceId}`] },
+    filters: {
+      label: [
+        `rakazo.project=${RAKAZO_PROJECT}`,
+        `rakazo.botId=${botId}`,
+        `rakazo.workspaceId=${workspaceId}`,
+      ],
+    },
   });
   for (const item of listed) {
     const container = docker.getContainer(item.Id);
@@ -335,7 +342,8 @@ async function managedContainer(id: string, botId?: string, workspaceId?: string
 
 function isRakazoContainer(info: Docker.ContainerInspectInfo, botId: string, workspaceId: string) {
   const labels = info.Config.Labels ?? {};
-  const managed = labels["rakazo.managed"] === "true" || info.Config.Image === COMPUTER_IMAGE;
+  const managed =
+    labels["rakazo.managed"] === "true" && labels["rakazo.project"] === RAKAZO_PROJECT;
   return (
     managed && labels["rakazo.botId"] === botId && labels["rakazo.workspaceId"] === workspaceId
   );

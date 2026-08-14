@@ -1,0 +1,20 @@
+# Review the existing Nginx configuration before enabling this server block.
+# Replace `server_name _;` with the DNS name you create for Rakazo before TLS.
+# Until DNS exists, WEB_BIND_ADDRESS=0.0.0.0 and this temporary HTTP block can
+# serve the interface by IP:5173; keep the firewall restricted while testing.
+server {
+    listen 80;
+    server_name _;
+
+    location / {
+        proxy_pass http://127.0.0.1:5173;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 300s;
+    }
+}

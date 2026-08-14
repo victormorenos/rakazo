@@ -21,7 +21,7 @@
     "verify:providers": "tsx packages/testkit/src/cli/verify.ts --providers",
     "e2e": "pnpm --filter @rakazo/web exec playwright test",
     "compose:up": "docker compose -f infra/compose/docker-compose.yml up --build",
-    "compose:down": "docker compose -f infra/compose/docker-compose.yml down -v"
+    "compose:down": "docker compose -f infra/compose/docker-compose.yml down"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.8",
