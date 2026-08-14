@@ -51,14 +51,17 @@ BETTER_AUTH_URL=https://rsteverakazo.professordoiphone.com.br
 WEB_ORIGIN=https://rsteverakazo.professordoiphone.com.br
 API_URL=https://rsteverakazo.professordoiphone.com.br
 WEB_BIND_ADDRESS=127.0.0.1
+WEB_ALLOWED_HOSTS=rsteverakazo.professordoiphone.com.br
 ```
 
 Use [nginx/rakazo.conf.example](nginx/rakazo.conf.example) as the separate
 Rakazo virtual host after reviewing the existing Nginx configuration. It
 already names `rsteverakazo.professordoiphone.com.br` and proxies only to the
-loopback Web binding. Keep Cloudflare's TLS/origin mode consistent with the
-certificate configuration on the host; never commit certificate or key
-material. The hostname is not changed when Rakazo moves to OVHcloud.
+loopback Web binding. `WEB_ALLOWED_HOSTS` is a comma-separated Vite preview
+allowlist; use hostnames only, without a scheme or port. Keep Cloudflare's
+TLS/origin mode consistent with the certificate configuration on the host;
+never commit certificate or key material. The hostname is not changed when
+Rakazo moves to OVHcloud.
 
 `OPENROUTER_API_KEY` may remain empty. Keep `AGENT_RUNTIME=pi` and
 `SANDBOX_PROVIDER=docker`; connect OpenAI Codex/ChatGPT Plus or Pro during

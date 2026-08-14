@@ -56,9 +56,10 @@ awk \
   -v database_url="postgres://rakazo:${POSTGRES_PASSWORD}@postgres:5432/rakazo" \
   -v postgres_password="$POSTGRES_PASSWORD" \
   -v auth_secret="$AUTH_SECRET" \
-  -v auth_url="http://127.0.0.1:5173" \
-  -v api_url="http://127.0.0.1:5173" \
-  -v web_origin="http://127.0.0.1:5173" \
+  -v auth_url="https://rsteverakazo.professordoiphone.com.br" \
+  -v api_url="https://rsteverakazo.professordoiphone.com.br" \
+  -v web_origin="https://rsteverakazo.professordoiphone.com.br" \
+  -v web_allowed_hosts="rsteverakazo.professordoiphone.com.br" \
   -v encryption_key="$ENCRYPTION_KEY" \
   -v supervisor_token="$SUPERVISOR_TOKEN" \
   -v base_dir="$BASE_DIR" \
@@ -82,6 +83,7 @@ awk \
     values["WEB_BIND_ADDRESS"] = "127.0.0.1"
     values["WEB_HOST_PORT"] = "5173"
     values["WEB_CONTAINER_PORT"] = "5173"
+    values["WEB_ALLOWED_HOSTS"] = web_allowed_hosts
     values["ENCRYPTION_KEY"] = encryption_key
     values["DATA_DIR"] = "/data"
     values["RAKAZO_BASE_DIR"] = base_dir

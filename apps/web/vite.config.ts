@@ -17,6 +17,11 @@ import {
 
 const webPort = Number(process.env.WEB_PORT ?? 5173);
 
+function parseAllowedHosts(value: string | undefined): string[] {
+  if (!value) return [];
+  return [...new Set(value.split(",").map((host) => host.trim()).filter(Boolean))];
+}
+
 function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string) {
   server.middlewares.use((req, res, next) => {
     if (!req.url?.startsWith("/novnc/")) {
@@ -111,6 +116,9 @@ function attachNovncProxy(server: ViteDevServer | PreviewServer, secret: string)
 export default defineConfig(({ mode }) => {
   const rootEnv = loadEnv(mode, path.resolve(import.meta.dirname, "../.."), "");
   const api = process.env.API_PROXY_TARGET ?? rootEnv.API_PROXY_TARGET ?? "http://127.0.0.1:3100";
+  const allowedHosts = parseAllowedHosts(
+    process.env.WEB_ALLOWED_HOSTS ?? rootEnv.WEB_ALLOWED_HOSTS,
+  );
   const screenProxySecret = resolveAuthSecret({
     ...process.env,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? rootEnv.BETTER_AUTH_SECRET,
@@ -135,6 +143,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     preview: {
+      allowedHosts,
       host: "0.0.0.0",
       port: Number(process.env.WEB_PORT ?? 5173),
       proxy: {

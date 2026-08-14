@@ -56,6 +56,7 @@ BETTER_AUTH_URL=https://rsteverakazo.professordoiphone.com.br
 WEB_ORIGIN=https://rsteverakazo.professordoiphone.com.br
 API_URL=https://rsteverakazo.professordoiphone.com.br
 WEB_BIND_ADDRESS=127.0.0.1
+WEB_ALLOWED_HOSTS=rsteverakazo.professordoiphone.com.br
 WEB_HOST_PORT=5173
 ```
 
