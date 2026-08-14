@@ -118,7 +118,7 @@ services:
     build:
       context: ../..
       dockerfile: infra/compose/Dockerfile
-    command: ["pnpm", "--filter", "@rakazo/worker", "start"]
+    command: ["bash", "-lc", "pnpm --filter @rakazo/db generate && pnpm --filter @rakazo/worker start"]
     restart: unless-stopped
     env_file:
       - ../../.env
