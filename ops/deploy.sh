@@ -92,7 +92,7 @@ rakazo_assert_within "$BASE_DIR" "$BACKUP_DIR" || die "backup path must be under
 mkdir -p "$DATA_HOST_DIR/homes" "$POSTGRES_DATA_HOST_DIR" "$BACKUP_DIR" "$BASE_DIR/config"
 install -m 644 "$SCRIPT_DIR/env.backup.example" "$BASE_DIR/config/env.backup.example"
 
-compose=(docker compose --project-name "$PROJECT_NAME" -f "$COMPOSE_FILE")
+compose=(docker compose --env-file "$ENV_FILE" --project-name "$PROJECT_NAME" -f "$COMPOSE_FILE")
 "${compose[@]}" config >/dev/null
 "${compose[@]}" build
 "${compose[@]}" up -d postgres computer

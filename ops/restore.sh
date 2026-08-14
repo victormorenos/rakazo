@@ -91,7 +91,7 @@ export RAKAZO_RESTORE_ALLOW_EXISTING="$ALLOW_EXISTING"
 # quiet/consistent backup window when bot writes must be excluded.
 "$SCRIPT_DIR/bots.sh" stop --confirm
 
-compose=(docker compose --project-name "$PROJECT_NAME" -f "$REPO_ROOT/infra/compose/docker-compose.yml")
+compose=(docker compose --env-file "$ENV_FILE" --project-name "$PROJECT_NAME" -f "$REPO_ROOT/infra/compose/docker-compose.yml")
 "${compose[@]}" config >/dev/null
 # A clean destination has no local images yet. Build the pinned project images
 # before the lower-level restore script brings every service back up.

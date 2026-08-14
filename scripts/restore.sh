@@ -4,6 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/ops/lib.sh"
 SRC="${1:?usage: restore.sh backups/<stamp>}"
 COMPOSE_FILE="${COMPOSE_FILE:-$ROOT/infra/compose/docker-compose.yml}"
+ENV_FILE="${COMPOSE_ENV_FILE:-$ROOT/.env}"
 COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-rakazo}"
 DATA_HOST_DIR="${RAKAZO_DATA_HOST_DIR:-$ROOT/data}"
 BASE_DIR="${RAKAZO_BASE_DIR:-$(cd "$ROOT/.." && pwd)}"
@@ -50,7 +51,7 @@ if has_data_entries && [[ "${RAKAZO_RESTORE_ALLOW_EXISTING:-0}" != "1" ]]; then
   echo "Refusing to replace non-empty DATA_DIR without --allow-existing." >&2
   exit 2
 fi
-compose=(docker compose --project-name "$COMPOSE_PROJECT_NAME" -f "$COMPOSE_FILE")
+compose=(docker compose --env-file "$ENV_FILE" --project-name "$COMPOSE_PROJECT_NAME" -f "$COMPOSE_FILE")
 
 # Stop only Rakazo services before replacing their database/data. No volumes
 # are removed; the bind mounts remain available for rollback or inspection.

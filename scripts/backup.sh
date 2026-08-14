@@ -4,6 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/ops/lib.sh"
 STAMP="${1:-$(date +%Y%m%d-%H%M%S)}"
 COMPOSE_FILE="${COMPOSE_FILE:-$ROOT/infra/compose/docker-compose.yml}"
+ENV_FILE="${COMPOSE_ENV_FILE:-$ROOT/.env}"
 COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-rakazo}"
 BACKUP_ROOT="${RAKAZO_BACKUP_DIR:-$ROOT/backups}"
 DATA_HOST_DIR="${RAKAZO_DATA_HOST_DIR:-$ROOT/data}"
@@ -41,7 +42,7 @@ fi
 OUT="$BACKUP_ROOT/$STAMP"
 mkdir -p "$OUT"
 
-compose=(docker compose --project-name "$COMPOSE_PROJECT_NAME" -f "$COMPOSE_FILE")
+compose=(docker compose --env-file "$ENV_FILE" --project-name "$COMPOSE_PROJECT_NAME" -f "$COMPOSE_FILE")
 "${compose[@]}" exec -T postgres pg_dump \
   --no-owner \
   --no-privileges \
