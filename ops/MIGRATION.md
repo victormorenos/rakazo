@@ -104,10 +104,19 @@ sudo certbot certonly --webroot \
 
 Before issuance, serve only the port-80 ACME block; enable the final port-443
 block from `ops/nginx/rakazo.conf.example` after both certificate files exist.
-Then run `nginx -t` and reload Nginx. Certbot's renewal timer should remain
-enabled; use a deploy hook that tests the configuration before reloading. The
-certificate files are host-local and must be reissued or securely provisioned
-on OVHcloud; they are not part of the Rakazo backup or Git repository.
+Then run `nginx -t` and reload Nginx. Install the repository deploy hook and
+validate renewal on the new VPS:
+
+```bash
+sudo install -m 755 ops/certbot-deploy-hook.sh \
+  /etc/letsencrypt/renewal-hooks/deploy/rakazo-nginx-reload
+sudo certbot renew --dry-run --no-random-sleep-on-renew \
+  --cert-name steverakazo.professordoiphone.com.br
+```
+
+Certbot's renewal timer should remain enabled. The certificate files are
+host-local and must be reissued or securely provisioned on OVHcloud; they are
+not part of the Rakazo backup or Git repository.
 
 Ensure the required directories exist and are owned appropriately for Docker
 before restore:

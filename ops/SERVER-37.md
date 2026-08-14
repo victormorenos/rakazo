@@ -69,10 +69,18 @@ do not commit certificate/key material. Keep API, PostgreSQL, supervisor, and
 bot ports private, and keep Cloudflare's TLS mode aligned with the origin
 certificate configuration.
 
-For renewal, keep Certbot's timer enabled and use a deploy hook that runs
-`nginx -t` before reloading Nginx. During the OVHcloud migration, recreate the
-same ACME webroot and certificate path layout (or reissue the certificate
-there) after moving the Cloudflare DNS record.
+For renewal, install the repository hook and keep Certbot's timer enabled:
+
+```bash
+sudo install -m 755 ops/certbot-deploy-hook.sh \
+  /etc/letsencrypt/renewal-hooks/deploy/rakazo-nginx-reload
+sudo certbot renew --dry-run --no-random-sleep-on-renew \
+  --cert-name steverakazo.professordoiphone.com.br
+```
+
+The hook runs `nginx -t` and reloads only after validation. During the
+OVHcloud migration, recreate the same ACME webroot and certificate path layout
+(or reissue the certificate there) after moving the Cloudflare DNS record.
 
 For diagnostics before or during DNS propagation, use an SSH tunnel to the
 loopback Web port instead of exposing a temporary public binding. The hostname

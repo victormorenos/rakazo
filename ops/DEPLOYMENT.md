@@ -76,9 +76,18 @@ sudo certbot certonly --webroot \
 On a host that does not have the certificate yet, enable only the port-80
 ACME block first; do not load the final port-443 block until both certificate
 files exist. After issuance, install the complete template, validate, and
-reload Nginx. Keep the Certbot renewal timer enabled and use a deploy hook
-that runs `nginx -t` before the reload. The same webroot and certificate paths
-can be recreated on the future OVHcloud VPS.
+reload Nginx. Install the repository hook so renewed certificates are applied
+only after a successful configuration test:
+
+```bash
+sudo install -m 755 ops/certbot-deploy-hook.sh \
+  /etc/letsencrypt/renewal-hooks/deploy/rakazo-nginx-reload
+sudo certbot renew --dry-run --no-random-sleep-on-renew \
+  --cert-name steverakazo.professordoiphone.com.br
+```
+
+Keep the Certbot renewal timer enabled. The same webroot, certificate paths,
+and deploy hook can be recreated on the future OVHcloud VPS.
 
 `OPENROUTER_API_KEY` may remain empty. Keep `AGENT_RUNTIME=pi` and
 `SANDBOX_PROVIDER=docker`; connect OpenAI Codex/ChatGPT Plus or Pro during
