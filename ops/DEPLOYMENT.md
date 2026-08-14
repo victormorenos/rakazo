@@ -5,6 +5,17 @@ upstream code line and is never a deployment branch. The supported target
 layout is:
 
 ```text
+Public origin (stable across migrations):
+https://rsteverakazo.professordoiphone.com.br
+```
+
+The Cloudflare DNS record may point this hostname at Server 37 initially and
+at the OVHcloud VPS later. The application URL variables and Nginx
+`server_name` stay unchanged during that move.
+
+The supported filesystem layout is:
+
+```text
 /opt/rakazo/
 ├── repository/              # clone of the fork, branch product
 ├── data/
@@ -32,22 +43,22 @@ cd /opt/rakazo/repository
 `bootstrap.sh` creates `.env` with fresh random values for
 `BETTER_AUTH_SECRET`, `ENCRYPTION_KEY`, `POSTGRES_PASSWORD`, and
 `SANDBOX_SUPERVISOR_TOKEN`. It is idempotent: if `.env` already exists, it
-does not replace any secret. Edit the URL and binding values before public
-access:
+does not replace any secret. Set the permanent public origin and keep the
+application bindings private:
 
 ```dotenv
-BETTER_AUTH_URL=http://SERVER_IP:5173
-WEB_ORIGIN=http://SERVER_IP:5173
-API_URL=http://SERVER_IP:5173
-WEB_BIND_ADDRESS=0.0.0.0
+BETTER_AUTH_URL=https://rsteverakazo.professordoiphone.com.br
+WEB_ORIGIN=https://rsteverakazo.professordoiphone.com.br
+API_URL=https://rsteverakazo.professordoiphone.com.br
+WEB_BIND_ADDRESS=127.0.0.1
 ```
 
-For a reverse proxy, keep `WEB_BIND_ADDRESS=127.0.0.1` and use
-[nginx/rakazo.conf.example](nginx/rakazo.conf.example) after reviewing the
-existing Nginx configuration. Do not request a Let's Encrypt certificate until
-the DNS name exists and resolves to this host. Once DNS is ready, set all three
-URL variables to the same HTTPS origin and replace `server_name _` with that
-name.
+Use [nginx/rakazo.conf.example](nginx/rakazo.conf.example) as the separate
+Rakazo virtual host after reviewing the existing Nginx configuration. It
+already names `rsteverakazo.professordoiphone.com.br` and proxies only to the
+loopback Web binding. Keep Cloudflare's TLS/origin mode consistent with the
+certificate configuration on the host; never commit certificate or key
+material. The hostname is not changed when Rakazo moves to OVHcloud.
 
 `OPENROUTER_API_KEY` may remain empty. Keep `AGENT_RUNTIME=pi` and
 `SANDBOX_PROVIDER=docker`; connect OpenAI Codex/ChatGPT Plus or Pro during
@@ -84,9 +95,10 @@ The normal host bindings are loopback-only:
 
 If a host port is occupied, change only the corresponding `*_HOST_PORT` value
 in `.env`; container ports and Compose service URLs remain unchanged. Do not
-publish PostgreSQL or the supervisor. For a temporary IP-only test, expose
-only Web with `WEB_BIND_ADDRESS=0.0.0.0` and a firewall rule, then return to a
-loopback binding after the reverse proxy is enabled.
+publish PostgreSQL or the supervisor. Prefer an SSH tunnel for diagnostics. If
+a temporary IP-only test is unavoidable, expose only Web with
+`WEB_BIND_ADDRESS=0.0.0.0` and a restricted firewall rule, never change the
+permanent public URL variables, and restore the loopback binding afterwards.
 
 ## Bot containers and consistency windows
 

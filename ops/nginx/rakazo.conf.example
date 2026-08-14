@@ -1,10 +1,13 @@
-# Review the existing Nginx configuration before enabling this server block.
-# Replace `server_name _;` with the DNS name you create for Rakazo before TLS.
-# Until DNS exists, WEB_BIND_ADDRESS=0.0.0.0 and this temporary HTTP block can
-# serve the interface by IP:5173; keep the firewall restricted while testing.
+# Review the existing Nginx configuration before enabling this separate block.
+# This hostname is the permanent public origin for both Server 37 and the
+# future OVHcloud VPS. Move the Cloudflare DNS target during migration; do not
+# change the application URL variables or this server_name.
+# This example intentionally contains no certificate or key material. Configure
+# the origin TLS mode/certificate in accordance with the Cloudflare zone before
+# enabling HTTPS at the origin.
 server {
     listen 80;
-    server_name _;
+    server_name rsteverakazo.professordoiphone.com.br;
 
     location / {
         proxy_pass http://127.0.0.1:5173;

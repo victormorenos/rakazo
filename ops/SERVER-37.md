@@ -46,24 +46,28 @@ worker reach it at `http://supervisor:7091` inside the internal network. Bot
 computer containers are created by the supervisor with Rakazo labels and their
 homes under the DATA_DIR mount.
 
-## Temporary access without DNS
+## Permanent public endpoint
 
-Keep API, PostgreSQL, supervisor, and bot ports private. If no domain is ready,
-set only:
+The permanent public endpoint is configured in Cloudflare and must remain the
+same after migration to OVHcloud. Keep the application URL variables aligned:
 
 ```dotenv
-WEB_BIND_ADDRESS=0.0.0.0
+BETTER_AUTH_URL=https://rsteverakazo.professordoiphone.com.br
+WEB_ORIGIN=https://rsteverakazo.professordoiphone.com.br
+API_URL=https://rsteverakazo.professordoiphone.com.br
+WEB_BIND_ADDRESS=127.0.0.1
 WEB_HOST_PORT=5173
-BETTER_AUTH_URL=http://SERVER_IP:5173
-WEB_ORIGIN=http://SERVER_IP:5173
-API_URL=http://SERVER_IP:5173
 ```
 
-Restrict the temporary Web port in the VPS firewall and remove the public
-binding once the reviewed Nginx virtual host is active. Do not run Certbot for
-an unresolved/nonexistent domain. Use `ops/nginx/rakazo.conf.example` as a
-starting point only after inspecting the existing Nginx configuration; the
-template intentionally has no project-specific DNS name.
+Use `ops/nginx/rakazo.conf.example` as the separate Nginx virtual host after
+reviewing the existing configuration. It is already scoped to the permanent
+hostname and proxies to the loopback Web binding. Keep API, PostgreSQL,
+supervisor, and bot ports private. Do not commit certificate/key material; the
+Cloudflare TLS mode must match the origin certificate configuration.
+
+For diagnostics before or during DNS propagation, use an SSH tunnel to the
+loopback Web port instead of exposing a temporary public binding. The hostname
+and URL variables still remain unchanged.
 
 ## Operator safety
 

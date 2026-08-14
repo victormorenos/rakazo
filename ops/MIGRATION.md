@@ -4,6 +4,15 @@ The installation is designed so the VPS is disposable. Do not change the
 encryption/authentication secrets during the move: existing sessions and
 encrypted model/provider credentials depend on them.
 
+The public origin is permanent and does not change with the VPS:
+
+```text
+https://rsteverakazo.professordoiphone.com.br
+```
+
+Cloudflare should point this same hostname at Server 37 before migration and
+at the OVHcloud VPS during cutover. Do not create a second Rakazo hostname.
+
 ## Source: Servidor 37
 
 From the repository checkout, stop new work and create a named backup:
@@ -69,10 +78,20 @@ AGENT_RUNTIME=pi
 WAKEUP_DRIVER=graphile
 ```
 
-Set `BETTER_AUTH_URL`, `WEB_ORIGIN`, and `API_URL` to the new HTTPS origin
-after DNS is ready. For a temporary IP, use the Web port and keep API and
-PostgreSQL loopback-only. Ensure the required directories exist and are owned
-appropriately for Docker before restore:
+Keep the public URL variables set to the permanent hostname. Only the
+Cloudflare DNS target and any host-side reverse-proxy/certificate settings
+change during migration. Keep API, PostgreSQL, supervisor, and Web container
+bindings private:
+
+```dotenv
+BETTER_AUTH_URL=https://rsteverakazo.professordoiphone.com.br
+WEB_ORIGIN=https://rsteverakazo.professordoiphone.com.br
+API_URL=https://rsteverakazo.professordoiphone.com.br
+WEB_BIND_ADDRESS=127.0.0.1
+```
+
+Ensure the required directories exist and are owned appropriately for Docker
+before restore:
 
 ```bash
 mkdir -p /opt/rakazo/data/homes /opt/rakazo/postgres /opt/rakazo/backups
@@ -102,9 +121,11 @@ directory).
 1. Confirm all five Compose services are healthy and API `/health` responds.
 2. Sign in with an existing user and confirm bots, homes, artifacts, and model
    connections are present.
-3. Point DNS at the new VPS and wait for propagation.
-4. Change the three public URL variables if they still contain the temporary
-   IP, then run `./ops/deploy.sh`.
+3. Change the existing Cloudflare DNS record for
+   `rsteverakazo.professordoiphone.com.br` to the new VPS and wait for
+   propagation.
+4. Keep the three public URL variables on the permanent hostname, then run
+   `./ops/deploy.sh`.
 5. Only after validation, stop the old Rakazo project on Servidor 37. Keep its
    final backup until the retention period expires.
 
