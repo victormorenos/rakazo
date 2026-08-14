@@ -23,6 +23,7 @@ apps/mobile/dist
 packages/db/src/generated
 infra/sandboxes/supervisor/dist
 *.log
+.codex/rakazo-desktop.pid
 .vercel
 .cache
 artifacts

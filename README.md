@@ -91,15 +91,25 @@ pnpm --filter @rakazo/db exec prisma migrate resolve --applied 0001_init
 
 ## Run the desktop app
 
-The Electron shell loads the same web UI. Leave `pnpm dev` running, then:
+The Electron shell loads the same web UI. For this fork, the project-local
+launcher points to the permanent deployment at
+`https://steverakazo.professordoiphone.com.br`:
 
 ```bash
-pnpm --filter @rakazo/desktop dev
+./script/build_and_run.sh --verify
 ```
+
+Use `RAKAZO_WEB_URL=https://another-origin.example ./script/build_and_run.sh`
+only for an intentional alternate environment. The launcher builds the
+desktop package, stages the Electron bundle and compiled app outside the iCloud
+workspace (macOS can reject execution directly from File Provider paths), and
+opens a local Electron window connected to the selected origin. The Codex Run
+button uses the same script through `.codex/environments/environment.toml`.
 
 Native red / yellow / green buttons close, minimize, and zoom that window. They do nothing in the browser tab. On first launch the desktop app asks whether bots should keep using Docker or run on this Mac as you. Docker stays the default. macOS will not show a permission prompt for that choice — the consent is Rakazo's.
 
-Point Electron at a different origin with `RAKAZO_WEB_URL` (default `http://127.0.0.1:5173`).
+Point Electron at a different origin with `RAKAZO_WEB_URL`; the fork launcher
+defaults to `https://steverakazo.professordoiphone.com.br`.
 
 Packaged installers (optional):
 
