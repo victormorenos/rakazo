@@ -27,6 +27,9 @@ describe("graphical computer spec", () => {
     expect(options.Env).toContain(
       "PATH=/home/rakazo/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
     );
+    expect(options.Env).toContain(
+      "RAKAZO_CHROMIUM_PROFILE=/home/rakazo/.config/rakazo-chromium",
+    );
     expect(options.Env).toContain("NPM_CONFIG_PREFIX=/home/rakazo/.local");
     expect(options.ExposedPorts).toEqual({ "6080/tcp": {} });
     expect(options.HostConfig.PortBindings["6080/tcp"]?.[0]?.HostIp).toBe("127.0.0.1");
@@ -47,6 +50,8 @@ describe("graphical computer spec", () => {
     expect(start).not.toMatch(/windowsize 1280 800/);
     expect(start).toMatch(/trap cleanup EXIT INT TERM/);
     expect(start).toMatch(/BROWSER_PID/);
+    expect(start).toMatch(/RAKAZO_CHROMIUM_PROFILE/);
+    expect(browser).toMatch(/RAKAZO_CHROMIUM_PROFILE/);
     expect(browser).toMatch(/--user-data-dir="\$PROFILE"/);
     expect(browser).toMatch(/profile_in_use/);
     expect(browser).toMatch(/SingletonLock/);

@@ -160,10 +160,12 @@ listed in `/opt/rakazo/config/env.backup.example`; it contains no values.
 
 Each bot has its own home at
 `/opt/rakazo/data/homes/<bot-id>`. Chromium stores that bot's profile and
-cookies at `.config/rakazo-chromium` inside the home bind mount. Profiles are
-never shared between bots or workspaces, so a login made by Steve is reused by
-Steve after the computer is stopped, restarted, redeployed, or the host is
-rebooted, while another bot cannot read it through the browser profile.
+cookies at `.config/rakazo-chromium` inside the home bind mount. The launcher
+uses the explicit `RAKAZO_CHROMIUM_PROFILE` path, so opening Browser from the
+Fluxbox menu cannot fall back to the window manager's temporary `HOME`.
+Profiles are never shared between bots or workspaces, so a login made by Steve
+is reused by Steve after the computer is stopped, restarted, redeployed, or the
+host is rebooted, while another bot cannot read it through the browser profile.
 
 `SANDBOX_IDLE_MS` suspends an idle computer but does not delete its home. The
 supervisor also gives the container a graceful stop window so Chromium can

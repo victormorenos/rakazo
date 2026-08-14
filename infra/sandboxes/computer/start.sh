@@ -3,6 +3,7 @@ set -uo pipefail
 export DISPLAY="${DISPLAY:-:1}"
 export HOME="${HOME:-/home/rakazo}"
 AGENT_HOME="$HOME"
+export RAKAZO_CHROMIUM_PROFILE="$AGENT_HOME/.config/rakazo-chromium"
 CHILD_PIDS=()
 
 track_pid() {

@@ -1,7 +1,10 @@
 #!/bin/sh
 set -eu
 HOME="${HOME:-/home/rakazo}"
-PROFILE="$HOME/.config/rakazo-chromium"
+# Fluxbox intentionally has its own temporary HOME for window-manager state.
+# Keep Chromium on the explicit bot home instead of letting a menu launch
+# accidentally create a second, ephemeral profile under that HOME.
+PROFILE="${RAKAZO_CHROMIUM_PROFILE:-$HOME/.config/rakazo-chromium}"
 mkdir -p "$PROFILE"
 BIN="$(command -v chromium || command -v chromium-browser || true)"
 if [ -z "$BIN" ]; then

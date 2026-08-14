@@ -33,6 +33,7 @@ export function containerCreateOptions(input: ComputerCreateInput) {
     Env: [
       "DISPLAY=:1",
       "HOME=/home/rakazo",
+      "RAKAZO_CHROMIUM_PROFILE=/home/rakazo/.config/rakazo-chromium",
       "PATH=/home/rakazo/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
       "NPM_CONFIG_PREFIX=/home/rakazo/.local",
       "PIP_USER=1",
