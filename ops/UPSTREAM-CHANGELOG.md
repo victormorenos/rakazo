@@ -54,6 +54,13 @@ elie222/rakazo:main  ->  victormorenos/rakazo:main  ->  product (deploy)
 - **Lint note:** `pnpm lint` remains blocked by a pre-existing import-order and
   formatting failure in `apps/web/vite.config.ts`; this merge did not modify
   that file. The Biome configuration deprecation is informational.
+- **Deployment:** backup `pre-upstream-merge-20260814-184534` was created on
+  OVH with readable `rakazo.sql` and `homes.tgz`. Product merge commit `0725cae`
+  was deployed through `ops/deploy.sh`; PostgreSQL, supervisor, API, worker,
+  and Web reported healthy, the local API health endpoint returned 200, and
+  `https://steverakazo.professordoiphone.com.br/` returned 200. Rollback starts
+  from that backup and the previous product commit; do not overwrite live data
+  without an isolated restore validation.
 - **Conflict note:** direct cherry-pick of the fork commit onto the current
   upstream base conflicted in `pi-runtime.ts`; future ports must preserve the
   upstream implementation around the changed tool-building path.
