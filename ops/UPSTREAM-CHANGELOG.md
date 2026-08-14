@@ -63,7 +63,7 @@ unless a separate upstream contribution is prepared.
 | Change | Commit | Reason it remains product-only |
 | --- | --- | --- |
 | OAuth runtime credential persistence and model settings | `c612960` | Product UX, credential lifecycle, and deployment behavior |
-| Configurable model reasoning effort | pending product commit | Product UX, persisted per-credential setting, and Pi runtime behavior; no upstream change requested yet |
+| Configurable model reasoning effort | `53956d3` | Product UX, persisted per-credential setting, and Pi runtime behavior; no upstream change requested yet |
 | Desktop launcher for the deployed endpoint | `8dcfe43` | Product-specific Electron entry point and public origin |
 | Portable deployment, Server 37 isolation, HTTPS, backup, restore, and migration operations | `caf2c73` and subsequent `ops/` commits | Fork infrastructure and environment-specific operations |
 
