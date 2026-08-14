@@ -7,7 +7,7 @@ encrypted model/provider credentials depend on them.
 The public origin is permanent and does not change with the VPS:
 
 ```text
-https://rsteverakazo.professordoiphone.com.br
+https://steverakazo.professordoiphone.com.br
 ```
 
 Cloudflare should point this same hostname at Server 37 before migration and
@@ -84,11 +84,11 @@ change during migration. Keep API, PostgreSQL, supervisor, and Web container
 bindings private:
 
 ```dotenv
-BETTER_AUTH_URL=https://rsteverakazo.professordoiphone.com.br
-WEB_ORIGIN=https://rsteverakazo.professordoiphone.com.br
-API_URL=https://rsteverakazo.professordoiphone.com.br
+BETTER_AUTH_URL=https://steverakazo.professordoiphone.com.br
+WEB_ORIGIN=https://steverakazo.professordoiphone.com.br
+API_URL=https://steverakazo.professordoiphone.com.br
 WEB_BIND_ADDRESS=127.0.0.1
-WEB_ALLOWED_HOSTS=rsteverakazo.professordoiphone.com.br
+WEB_ALLOWED_HOSTS=steverakazo.professordoiphone.com.br
 ```
 
 Ensure the required directories exist and are owned appropriately for Docker
@@ -123,7 +123,7 @@ directory).
 2. Sign in with an existing user and confirm bots, homes, artifacts, and model
    connections are present.
 3. Change the existing Cloudflare DNS record for
-   `rsteverakazo.professordoiphone.com.br` to the new VPS and wait for
+   `steverakazo.professordoiphone.com.br` to the new VPS and wait for
    propagation.
 4. Keep the three public URL variables on the permanent hostname, then run
    `./ops/deploy.sh`.

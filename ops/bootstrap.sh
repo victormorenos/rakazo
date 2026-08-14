@@ -56,10 +56,10 @@ awk \
   -v database_url="postgres://rakazo:${POSTGRES_PASSWORD}@postgres:5432/rakazo" \
   -v postgres_password="$POSTGRES_PASSWORD" \
   -v auth_secret="$AUTH_SECRET" \
-  -v auth_url="https://rsteverakazo.professordoiphone.com.br" \
-  -v api_url="https://rsteverakazo.professordoiphone.com.br" \
-  -v web_origin="https://rsteverakazo.professordoiphone.com.br" \
-  -v web_allowed_hosts="rsteverakazo.professordoiphone.com.br" \
+  -v auth_url="https://steverakazo.professordoiphone.com.br" \
+  -v api_url="https://steverakazo.professordoiphone.com.br" \
+  -v web_origin="https://steverakazo.professordoiphone.com.br" \
+  -v web_allowed_hosts="steverakazo.professordoiphone.com.br" \
   -v encryption_key="$ENCRYPTION_KEY" \
   -v supervisor_token="$SUPERVISOR_TOKEN" \
   -v base_dir="$BASE_DIR" \

@@ -52,11 +52,11 @@ The permanent public endpoint is configured in Cloudflare and must remain the
 same after migration to OVHcloud. Keep the application URL variables aligned:
 
 ```dotenv
-BETTER_AUTH_URL=https://rsteverakazo.professordoiphone.com.br
-WEB_ORIGIN=https://rsteverakazo.professordoiphone.com.br
-API_URL=https://rsteverakazo.professordoiphone.com.br
+BETTER_AUTH_URL=https://steverakazo.professordoiphone.com.br
+WEB_ORIGIN=https://steverakazo.professordoiphone.com.br
+API_URL=https://steverakazo.professordoiphone.com.br
 WEB_BIND_ADDRESS=127.0.0.1
-WEB_ALLOWED_HOSTS=rsteverakazo.professordoiphone.com.br
+WEB_ALLOWED_HOSTS=steverakazo.professordoiphone.com.br
 WEB_HOST_PORT=5173
 ```
 

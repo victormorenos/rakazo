@@ -6,7 +6,7 @@ layout is:
 
 ```text
 Public origin (stable across migrations):
-https://rsteverakazo.professordoiphone.com.br
+https://steverakazo.professordoiphone.com.br
 ```
 
 The Cloudflare DNS record may point this hostname at Server 37 initially and
@@ -47,16 +47,16 @@ does not replace any secret. Set the permanent public origin and keep the
 application bindings private:
 
 ```dotenv
-BETTER_AUTH_URL=https://rsteverakazo.professordoiphone.com.br
-WEB_ORIGIN=https://rsteverakazo.professordoiphone.com.br
-API_URL=https://rsteverakazo.professordoiphone.com.br
+BETTER_AUTH_URL=https://steverakazo.professordoiphone.com.br
+WEB_ORIGIN=https://steverakazo.professordoiphone.com.br
+API_URL=https://steverakazo.professordoiphone.com.br
 WEB_BIND_ADDRESS=127.0.0.1
-WEB_ALLOWED_HOSTS=rsteverakazo.professordoiphone.com.br
+WEB_ALLOWED_HOSTS=steverakazo.professordoiphone.com.br
 ```
 
 Use [nginx/rakazo.conf.example](nginx/rakazo.conf.example) as the separate
 Rakazo virtual host after reviewing the existing Nginx configuration. It
-already names `rsteverakazo.professordoiphone.com.br` and proxies only to the
+already names `steverakazo.professordoiphone.com.br` and proxies only to the
 loopback Web binding. `WEB_ALLOWED_HOSTS` is a comma-separated Vite preview
 allowlist; use hostnames only, without a scheme or port. Keep Cloudflare's
 TLS/origin mode consistent with the certificate configuration on the host;

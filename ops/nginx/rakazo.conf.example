@@ -7,7 +7,7 @@
 # enabling HTTPS at the origin.
 server {
     listen 80;
-    server_name rsteverakazo.professordoiphone.com.br;
+    server_name steverakazo.professordoiphone.com.br;
 
     location / {
         proxy_pass http://127.0.0.1:5173;
