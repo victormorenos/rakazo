@@ -1,5 +1,10 @@
 # Updating Rakazo from upstream
 
+Track upstream PRs, structural improvements, conflict decisions, and validation
+results in [UPSTREAM-CHANGELOG.md](UPSTREAM-CHANGELOG.md). For the repeatable
+Codex workflow, use
+`.agents/skills/rakazo-upstream-maintenance/SKILL.md`.
+
 The remotes and branches intentionally separate upstream code from product
 changes:
 

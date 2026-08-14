@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rakazo Upstream Maintenance"
+  short_description: "Safely sync upstream changes and validate conflicts"
+  default_prompt: "Use $rakazo-upstream-maintenance to prepare or validate a Rakazo upstream update."

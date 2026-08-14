@@ -1,0 +1,108 @@
+# Upstream contribution and structural-change map
+
+This file tracks changes that we propose to Rakazo upstream and structural
+changes that remain product-only. It is the decision log for keeping
+`upstream/main`, fork `main`, and deployed `product` separate.
+
+Operational procedures live in [UPDATE-UPSTREAM.md](UPDATE-UPSTREAM.md). The
+repeatable Codex workflow lives in
+`.agents/skills/rakazo-upstream-maintenance/SKILL.md`.
+
+## Invariants
+
+```text
+elie222/rakazo:main  ->  victormorenos/rakazo:main  ->  product (deploy)
+                                  \
+                                   -> contribution branches (upstream PRs)
+```
+
+- `main` follows the upstream line and must remain free of product-only work.
+- `product` is the only deployment branch and may contain infrastructure,
+  domain, desktop, model, and product adaptations.
+- An upstream PR must start from the current `upstream/main` and contain only
+  the smallest portable fix plus focused tests.
+- A future upstream release is first integrated into `main` with
+  `--ff-only`; conflicts with product work belong on `product`.
+
+## Current upstream contributions
+
+| ID | Change | Upstream target | Head | Status | Architectural area |
+| --- | --- | --- | --- | --- | --- |
+| UP-001 | [Sanitize connector tool names for OpenAI Codex](https://github.com/elie222/rakazo/pull/1) | `elie222/rakazo:main` | `agent/sanitize-codex-tool-names` / `6681843` | Draft PR opened 2026-08-14 | Pi adapter boundary; connector/tool compatibility |
+
+### UP-001 — connector tool-name compatibility
+
+- **Problem:** discovered connector names can contain `.`, `/`, whitespace,
+  accents, or Unicode, while the OpenAI Codex function-tool contract accepts
+  only `[a-zA-Z0-9_-]` and a maximum of 64 characters.
+- **Portable fix:** normalize only the model-facing name, preserve the
+  original connector name for dispatch, and make normalized names unique and
+  deterministic. Apply the same boundary to nested subagents.
+- **Files:** `packages/adapters/src/pi-runtime.ts` and
+  `packages/adapters/src/pi-runtime.test.ts`.
+- **Upstream base:** `c4a5f9b` (the upstream `main` fetched on 2026-08-14).
+- **Product source:** `product` commit `fd39f9d` was validated in the fork;
+  contribution commit `6681843` was reapplied on the current upstream base so
+  product-only changes are not included in the PR.
+- **Validation:** `pnpm verify:fast` (147 passed, 18 skipped), `pnpm check`
+  (19 tasks passed), `pnpm lint` (passed with an existing Biome deprecation
+  notice), and `git diff --check`.
+- **Product follow-up after merge:** fetch the merged upstream commit, fast-
+  forward fork `main`, merge `main` into `product`, remove any duplicate
+  implementation if necessary, rerun the full gates, and deploy only the
+  tested `product` commit.
+- **Conflict note:** direct cherry-pick of the fork commit onto the current
+  upstream base conflicted in `pi-runtime.ts`; future ports must preserve the
+  upstream implementation around the changed tool-building path.
+
+## Product-only structural changes
+
+These changes are intentionally not part of UP-001. Keep them on `product`
+unless a separate upstream contribution is prepared.
+
+| Change | Commit | Reason it remains product-only |
+| --- | --- | --- |
+| OAuth runtime credential persistence and model settings | `c612960` | Product UX, credential lifecycle, and deployment behavior |
+| Desktop launcher for the deployed endpoint | `8dcfe43` | Product-specific Electron entry point and public origin |
+| Portable deployment, Server 37 isolation, HTTPS, backup, restore, and migration operations | `caf2c73` and subsequent `ops/` commits | Fork infrastructure and environment-specific operations |
+
+## Future update decision record
+
+For every upstream release or merged PR, add one entry using this template:
+
+```markdown
+### UP-XXX — short title
+
+- **Upstream reference:** PR/commit URL, upstream commit, and date.
+- **Local base:** fork `main` before the update.
+- **Files/area:** affected packages, runtime boundary, schema, sandbox, or UI.
+- **Classification:** already included / non-overlapping / structural / risky.
+- **Decision:** exact behavior retained from upstream and exact product behavior
+  retained or reimplemented.
+- **Conflict:** none, or a concise description of the conflict and resolution.
+- **Validation:** commands, results, skipped checks, and manual observations.
+- **Deployment:** backup name, product commit, health result, and rollback plan.
+- **Follow-up:** remaining work, maintainer feedback, or next review date.
+```
+
+## Required update sequence
+
+1. Back up PostgreSQL, DATA_DIR, and preserved secrets before merging or
+   deploying an upstream release.
+2. Fetch and inspect upstream history, release notes, migrations, CI, runtime,
+   sandbox, and security changes.
+3. Fast-forward `main` only. If it cannot fast-forward, stop and inspect the
+   repository relationship.
+4. Merge `main` into `product`; resolve and test conflicts only there.
+5. Run `git diff --check`, `pnpm verify:fast`, `pnpm check`, `pnpm lint`, and
+   any targeted runtime, Compose, persistence, backup/restore, or health tests.
+6. Record the decision in this file, push `product`, and deploy with
+   `ops/deploy.sh` only after all essential checks pass.
+7. If a conflict affects migrations, secrets, sandbox isolation, security,
+   persistent data, or user-visible behavior in an ambiguous way, stop and
+   request a decision instead of guessing.
+
+## What not to record
+
+Do not put `.env` values, OAuth tokens, API keys, private SSH material, full
+production logs, or user message contents in this file or in an upstream PR.
