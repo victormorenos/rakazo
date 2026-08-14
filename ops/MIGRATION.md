@@ -157,6 +157,52 @@ directory).
 5. Only after validation, stop the old Rakazo project on Servidor 37. Keep its
    final backup until the retention period expires.
 
+## Final cleanup on Servidor 37
+
+Do not clean the old installation during preparation or before the public
+hostname has been validated on OVHcloud. The cleanup is a separate, deliberate
+decommission step after the final backup, restore validation, DNS cutover, and
+an agreed observation period.
+
+From Servidor 37, first create and verify the final backup:
+
+```bash
+cd /opt/rakazo/repository
+./ops/backup.sh before-server-37-decommission-YYYYMMDD
+test -s /opt/rakazo/backups/before-server-37-decommission-YYYYMMDD/rakazo.sql
+tar -tzf /opt/rakazo/backups/before-server-37-decommission-YYYYMMDD/homes.tgz >/dev/null
+```
+
+Then stop only Rakazo-managed bot computers and review the exact container
+list before removing them:
+
+```bash
+./ops/bots.sh list
+./ops/bots.sh stop --confirm
+docker ps -a \\
+  --filter label=rakazo.project=rakazo \\
+  --filter label=rakazo.managed=true \\
+  --filter name=^/rakazo-bot- \\
+  --format 'table {{.ID}}\\t{{.Names}}\\t{{.Status}}'
+```
+
+After confirming that the list contains only the old Rakazo bot containers,
+remove those stopped containers by their displayed IDs, then bring down only
+the Compose project:
+
+```bash
+docker rm <reviewed-rakazo-bot-id> [<another-reviewed-id> ...]
+docker compose -p rakazo down
+```
+
+This removes Rakazo containers and its project networks but keeps the bind
+mounted PostgreSQL, DATA_DIR, backups, and configuration. Do not use
+`docker compose down -v`, `docker system prune`, `docker volume prune`, or a
+global image/cache cleanup on Servidor 37. Keep `/opt/rakazo/backups` and the
+preserved secret record until the agreed retention period ends; remove the
+remaining `/opt/rakazo` data only as a separately approved final disposal
+step.
+
 No code or data path may depend on the old IP, hostname, host databases,
 Docker networks, or services. The only required host roots are
 `/opt/rakazo/repository` and `/opt/rakazo/{data,backups,config}`.
