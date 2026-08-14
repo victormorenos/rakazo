@@ -3,6 +3,8 @@
 Este arquivo consolida o pedido inicial do projeto e deve orientar qualquer
 agente que trabalhe neste repositorio. Leia tambem os documentos em `ops/`
 antes de alterar Git, infraestrutura, deploy, persistencia ou configuracao.
+Para sincronizacao upstream, contribuicoes e conflitos, siga tambem a skill
+versionada em `.agents/skills/rakazo-upstream-maintenance/SKILL.md`.
 
 ## Objetivo do fork
 

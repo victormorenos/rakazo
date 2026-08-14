@@ -27,6 +27,31 @@ branch or deciding how to resolve a conflict.
 4. Use a temporary worktree from `upstream/main` to trial a port or conflict
    resolution before touching `product`.
 
+## Scope lock before editing
+
+Create a short scope record before changing files, either in the PR
+description, the upstream changelog entry, or the task notes. Include:
+
+- request identifier and the exact source commit, branch, or behavior being
+  ported;
+- upstream base commit;
+- allowed files and allowed behavior;
+- explicit out-of-scope files and behavior;
+- classification: `exact-port`, `adapted-port`, or `redesign`.
+
+Honor the classification literally:
+
+- `exact-port` means reproduce the validated implementation, not a new
+  abstraction, API, UX, schema, or architecture. Add only tests required to
+  prove the same behavior when they are part of the agreed scope.
+- `adapted-port` permits the smallest compatibility adaptation required by
+  the current upstream base; document each deviation.
+- `redesign` requires explicit approval before introducing new behavior.
+
+If the requested scope changes, stop, update the scope record, and obtain the
+new decision before editing. Review the final diff against the allowed-file
+and behavior lists; any unrelated file or behavior blocks the PR or merge.
+
 ## Prepare an upstream PR
 
 1. Start a contribution branch from the current `upstream/main`, for example
@@ -65,6 +90,11 @@ If the fast-forward fails, stop and inspect the divergence. Resolve conflicts
 only on `product`, run the complete validation gates, update the changelog,
 push the tested product commit, and deploy only after the review is complete.
 
+When an upstream PR contains a patch already present in `product`, do not
+cherry-pick it again and do not rewrite product history. Keep the canonical
+upstream implementation after the merge, preserve product-only behavior, and
+record the duplicate-patch resolution in `ops/UPSTREAM-CHANGELOG.md`.
+
 ## Decide conflicts deliberately
 
 Classify each conflict before editing it:
@@ -101,6 +131,13 @@ networks unless the change explicitly requires otherwise.
 
 Record failed checks, warnings, skipped checks, and the reason for any manual
 validation that cannot safely run on the live deployment.
+
+Before a production deploy, create the required backup with
+`./ops/backup.sh <label>` from `/opt/rakazo/repository`. Then deploy only the
+tested `product` checkout with `./ops/deploy.sh`; never use
+`docker compose down -v`, Docker prune commands, or a deploy from `main`.
+Confirm the five essential healthchecks, the API health endpoint, the public
+HTTPS endpoint, and Git synchronization after the deploy.
 
 ## Changelog discipline
 
