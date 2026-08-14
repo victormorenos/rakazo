@@ -156,6 +156,32 @@ database are unreadable after a secret-key change, so preserve at least
 `POSTGRES_PASSWORD`, and any provider credentials. The names to retain are
 listed in `/opt/rakazo/config/env.backup.example`; it contains no values.
 
+### Bot browser sessions
+
+Each bot has its own home at
+`/opt/rakazo/data/homes/<bot-id>`. Chromium stores that bot's profile and
+cookies at `.config/rakazo-chromium` inside the home bind mount. Profiles are
+never shared between bots or workspaces, so a login made by Steve is reused by
+Steve after the computer is stopped, restarted, redeployed, or the host is
+rebooted, while another bot cannot read it through the browser profile.
+
+`SANDBOX_IDLE_MS` suspends an idle computer but does not delete its home. The
+supervisor also gives the container a graceful stop window so Chromium can
+flush its profile. On startup, the browser launcher removes only stale
+`SingletonLock`, `SingletonCookie`, and `SingletonSocket` entries after
+confirming that no Chromium process is using that exact profile; this recovers
+from an unclean host shutdown without deleting cookies or history.
+
+The launcher currently passes `--no-sandbox` because the computer image runs
+Chromium as root inside a dedicated Docker container. This disables Chromium's
+inner OS sandbox; it does not disable Docker's container isolation, the
+project-specific network, or the bot home boundary. Do not remove the flag
+unless the image is first changed to run Chromium as a dedicated unprivileged
+user and that change is security-reviewed. The flag is unrelated to session
+persistence. A website may still ask for a new login because of its own
+security, cookie expiration, device checks, or automation policies; no local
+setting can guarantee a provider session forever.
+
 Create a backup while the stack is healthy:
 
 ```bash

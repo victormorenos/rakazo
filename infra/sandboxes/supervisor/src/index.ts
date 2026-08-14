@@ -245,7 +245,10 @@ app.post("/computers/:id/stop", async (c) => {
       c.req.header("x-rakazo-bot-id"),
       c.req.header("x-rakazo-workspace-id"),
     );
-    await container.stop().catch(() => undefined);
+    // Give Chromium time to flush cookies and release its profile locks. The
+    // computer home is bind-mounted and survives this stop, so a later boot
+    // can resume the same bot-specific browser session.
+    await container.stop({ t: 15 }).catch(() => undefined);
     return c.json({ ok: true });
   } catch {
     return c.json({ error: "computer not found" }, 404);

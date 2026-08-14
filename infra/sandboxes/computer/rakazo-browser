@@ -8,6 +8,38 @@ if [ -z "$BIN" ]; then
   echo "chromium is not installed" >&2
   exit 1
 fi
+
+# The bot home is bind-mounted and therefore survives container stops and
+# host reboots. Chromium leaves these Singleton* entries in the profile while
+# it is running. A forced container stop can leave them behind, which makes
+# the next Chromium process believe that another browser still owns the
+# profile and prevents it from starting. Remove only stale entries: never
+# touch them while a Chromium process using this exact profile is alive.
+profile_in_use() {
+  proc_dir=
+  cmdline=
+  for proc_dir in /proc/[0-9]*; do
+    [ -r "$proc_dir/cmdline" ] || continue
+    [ "$proc_dir" = "/proc/$$" ] && continue
+    cmdline="$(tr '\0' ' ' < "$proc_dir/cmdline" 2>/dev/null || true)"
+    case "$cmdline" in
+      *"$PROFILE"*) return 0 ;;
+    esac
+  done
+  return 1
+}
+
+if profile_in_use; then
+  echo "Chromium profile is already in use: $PROFILE" >&2
+  exit 1
+fi
+
+for lock in SingletonLock SingletonCookie SingletonSocket; do
+  if [ -e "$PROFILE/$lock" ] || [ -L "$PROFILE/$lock" ]; then
+    rm -f -- "$PROFILE/$lock"
+  fi
+done
+
 exec "$BIN" \
   --no-sandbox \
   --disable-dev-shm-usage \
