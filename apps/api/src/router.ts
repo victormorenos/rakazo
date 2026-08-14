@@ -26,6 +26,8 @@ import {
   appContract,
   type ComputerStatus,
   type Me,
+  type ModelThinkingLevel,
+  ModelThinkingLevelSchema,
   type ThreadSnapshot,
 } from "@rakazo/contracts";
 import { nextCronDate, projectMessages } from "@rakazo/core";
@@ -145,6 +147,7 @@ export function createRouter(deps: RouterDeps) {
           hasKey: true,
           isDefault: row.isDefault,
           defaultModel: row.defaultModel,
+          defaultThinkingLevel: parseModelThinkingLevel(row.defaultThinkingLevel),
         }));
       }),
       connect: authed.models.connect.handler(async ({ context, input }) => {
@@ -180,7 +183,7 @@ export function createRouter(deps: RouterDeps) {
         return { status: "connected" as const, credential };
       }),
       setDefault: authed.models.setDefault.handler(async ({ context, input }) => {
-        const knownModel = [...listPiCatalog(), scriptedCatalogEntry].some(
+        const knownModel = [...listPiCatalog(), scriptedCatalogEntry].find(
           (entry) => entry.provider === input.provider && entry.id === input.modelId,
         );
         if (!knownModel) {
@@ -201,6 +204,19 @@ export function createRouter(deps: RouterDeps) {
             message: "Connect this provider before making it the default model.",
           });
         }
+        const storedThinkingLevel = ModelThinkingLevelSchema.safeParse(
+          credential.defaultThinkingLevel,
+        );
+        const thinkingLevel =
+          input.thinkingLevel ??
+          (storedThinkingLevel.success ? storedThinkingLevel.data : undefined) ??
+          knownModel.thinkingLevels[0] ??
+          "off";
+        if (!knownModel.thinkingLevels.includes(thinkingLevel)) {
+          throw new ORPCError("BAD_REQUEST", {
+            message: `Thinking level ${thinkingLevel} is not supported by ${input.provider}/${input.modelId}.`,
+          });
+        }
         await deps.prisma.$transaction([
           deps.prisma.userModelCredential.updateMany({
             where: { userId: context.actor.userId, workspaceId: context.actor.workspaceId },
@@ -208,7 +224,11 @@ export function createRouter(deps: RouterDeps) {
           }),
           deps.prisma.userModelCredential.update({
             where: { id: credential.id },
-            data: { defaultModel: input.modelId, isDefault: true },
+            data: {
+              defaultModel: input.modelId,
+              defaultThinkingLevel: thinkingLevel,
+              isDefault: true,
+            },
           }),
         ]);
         return { ok: true as const };
@@ -1248,7 +1268,13 @@ async function persistModelCredential(
     hasKey: true,
     isDefault: true,
     defaultModel: cred.defaultModel,
+    defaultThinkingLevel: parseModelThinkingLevel(cred.defaultThinkingLevel),
   };
+}
+
+function parseModelThinkingLevel(value: string | null): ModelThinkingLevel | null {
+  const parsed = ModelThinkingLevelSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
 }
 
 function mapRoutine(row: {

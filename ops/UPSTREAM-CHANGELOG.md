@@ -63,8 +63,14 @@ unless a separate upstream contribution is prepared.
 | Change | Commit | Reason it remains product-only |
 | --- | --- | --- |
 | OAuth runtime credential persistence and model settings | `c612960` | Product UX, credential lifecycle, and deployment behavior |
+| Configurable model reasoning effort | pending product commit | Product UX, persisted per-credential setting, and Pi runtime behavior; no upstream change requested yet |
 | Desktop launcher for the deployed endpoint | `8dcfe43` | Product-specific Electron entry point and public origin |
 | Portable deployment, Server 37 isolation, HTTPS, backup, restore, and migration operations | `caf2c73` and subsequent `ops/` commits | Fork infrastructure and environment-specific operations |
+
+The model settings UI exposes only the effort levels advertised by Pi for the
+selected model and stores the choice as `defaultThinkingLevel` alongside the
+encrypted provider credential. Existing credentials default to `off`; the runtime clamps
+stale or unsupported values before starting a run, including nested subagents.
 
 ## Future update decision record
 

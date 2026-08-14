@@ -1,12 +1,27 @@
+import { getBuiltinModel } from "@earendil-works/pi-ai/providers/all";
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { describe, expect, it } from "vitest";
-import { normalizeAgentToolName, normalizeAgentToolNames, PiAgentRuntime } from "./pi-runtime.js";
+import {
+  normalizeAgentToolName,
+  normalizeAgentToolNames,
+  PiAgentRuntime,
+  resolveThinkingLevel,
+} from "./pi-runtime.js";
 
 function tool(name: string): ConnectorTool {
   return { name, description: name, inputSchema: { type: "object" } };
 }
 
 describe("Pi agent runtime", () => {
+  it("resolves effort within each model's supported catalog", () => {
+    const luna = getBuiltinModel("openai-codex", "gpt-5.6-luna");
+    expect(resolveThinkingLevel(luna, "max")).toBe("max");
+    expect(resolveThinkingLevel(luna, undefined)).toBe("off");
+
+    const spark = getBuiltinModel("openai-codex", "gpt-5.3-codex-spark");
+    expect(resolveThinkingLevel(spark, "max")).toBe("xhigh");
+  });
+
   it("reports an unknown model without calling a provider", async () => {
     const runtime = new PiAgentRuntime();
     const events: string[] = [];

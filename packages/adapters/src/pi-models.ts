@@ -1,9 +1,6 @@
+import { getSupportedThinkingLevels, type ModelThinkingLevel } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import {
-  DEVICE_CODE_PROVIDERS,
-  DEVICE_CODE_SIGN_IN,
-  isDeviceCodeProvider,
-} from "./pi-oauth.js";
+import { DEVICE_CODE_PROVIDERS, DEVICE_CODE_SIGN_IN, isDeviceCodeProvider } from "./pi-oauth.js";
 
 export type PiCatalogAuth = "api-key" | "oauth" | "both";
 export type PiCatalogSignIn = typeof DEVICE_CODE_SIGN_IN;
@@ -14,6 +11,7 @@ export type PiCatalogEntry = {
   id: string;
   label: string;
   billing: string;
+  thinkingLevels: ModelThinkingLevel[];
   auth: PiCatalogAuth;
   oauthLabel?: string;
   subscription: boolean;
@@ -50,6 +48,7 @@ function buildPiCatalog(): PiCatalogEntry[] {
         id: model.id,
         label: model.name || model.id,
         billing,
+        thinkingLevels: getSupportedThinkingLevels(model),
         auth,
         oauthLabel,
         subscription,
@@ -82,6 +81,7 @@ export const scriptedCatalogEntry: PiCatalogEntry = {
   id: "scripted",
   label: "Scripted runtime (local verification)",
   billing: "No model charges. Deterministic fixture for tests.",
+  thinkingLevels: ["off"],
   auth: "api-key",
   subscription: false,
 };

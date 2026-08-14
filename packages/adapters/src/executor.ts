@@ -11,7 +11,12 @@ import type {
   SandboxProvider,
   WakeupDriver,
 } from "@rakazo/adapter-kit";
-import type { Actor, MessageBlock, RunStatus } from "@rakazo/contracts";
+import {
+  type Actor,
+  type MessageBlock,
+  ModelThinkingLevelSchema,
+  type RunStatus,
+} from "@rakazo/contracts";
 import { assertTransition, containsSecret, nextCronDate, redactSecrets } from "@rakazo/core";
 import { appendEvent, type PrismaClient } from "@rakazo/db";
 import { builtinAgentTools } from "./builtin-tools.js";
@@ -183,6 +188,7 @@ export function createRunExecutor(deps: ExecutorDeps) {
       }));
       const resolved = await resolveModelKey(deps, run.userId, run.workspaceId, credential);
       const apiKey = resolved.apiKey;
+      const thinkingLevel = ModelThinkingLevelSchema.safeParse(credential?.defaultThinkingLevel);
       const runSecrets = [...deps.secrets, ...resolved.redact];
       const computer = await ensureComputer(deps, bot.id, context);
 
@@ -357,6 +363,7 @@ export function createRunExecutor(deps: ExecutorDeps) {
             model: {
               provider: credential?.provider ?? settings?.defaultModelProvider ?? "scripted",
               id: credential?.defaultModel ?? settings?.defaultModelId ?? "scripted",
+              thinkingLevel: thinkingLevel.success ? thinkingLevel.data : undefined,
               apiKey,
               oauth: resolved.oauth,
               persistOAuth: resolved.persistOAuth,

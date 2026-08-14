@@ -14,8 +14,19 @@ describe("Pi model catalog", () => {
       ),
     ).toBe(true);
     const chatgpt = catalog.find((entry) => entry.provider === "openai-codex");
+    const luna = catalog.find(
+      (entry) => entry.provider === "openai-codex" && entry.id === "gpt-5.6-luna",
+    );
     expect(chatgpt?.signIn).toBe("device-code");
     expect(chatgpt?.billing).toMatch(/ChatGPT Plus or Pro/);
+    expect(luna?.thinkingLevels).toContain("off");
+    expect(luna?.thinkingLevels).toContain("high");
+    expect(luna?.thinkingLevels).toContain("max");
+    expect(
+      catalog.find(
+        (entry) => entry.provider === "openrouter" && !entry.thinkingLevels.includes("high"),
+      ),
+    ).toBeDefined();
     const copilot = catalog.find((entry) => entry.provider === "github-copilot");
     expect(copilot?.signIn).toBe("device-code");
     const grok = catalog.find((entry) => entry.provider === "xai");

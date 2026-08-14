@@ -1,7 +1,13 @@
+import type { ModelThinkingLevel } from "@rakazo/contracts";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { rpc } from "../lib/rpc";
-import { type CatalogEntry, providerHint } from "./model-config";
+import {
+  type CatalogEntry,
+  preferredThinkingLevel,
+  providerHint,
+  THINKING_LEVEL_LABELS,
+} from "./model-config";
 
 const QUESTIONS = [
   {
@@ -34,6 +40,7 @@ export function OnboardingPage() {
   const [query, setQuery] = useState("");
   const [provider, setProvider] = useState("openrouter");
   const [modelId, setModelId] = useState("deepseek/deepseek-v4-flash-0731");
+  const [thinkingLevel, setThinkingLevel] = useState<ModelThinkingLevel>("off");
   const [apiKey, setApiKey] = useState("");
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
@@ -59,6 +66,7 @@ export function OnboardingPage() {
         if (preferred) {
           setProvider(preferred.provider);
           setModelId(preferred.id);
+          setThinkingLevel(preferredThinkingLevel(preferred));
         }
         setStep("model");
       })
@@ -109,7 +117,7 @@ export function OnboardingPage() {
           label: selected?.providerName ?? provider,
         });
       }
-      await rpc.models.setDefault({ provider, modelId });
+      await rpc.models.setDefault({ provider, modelId, thinkingLevel });
       setStep("bot");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save model");
@@ -133,7 +141,7 @@ export function OnboardingPage() {
       for (let i = 0; i < 180; i += 1) {
         const row = await rpc.models.completeOAuth({ loginId: started.loginId });
         if (row.status === "connected") {
-          await rpc.models.setDefault({ provider, modelId });
+          await rpc.models.setDefault({ provider, modelId, thinkingLevel });
           setOauth(null);
           setStep("bot");
           return;
@@ -196,7 +204,10 @@ export function OnboardingPage() {
                   onClick={() => {
                     setProvider(entry.provider);
                     const first = catalog.find((item) => item.provider === entry.provider);
-                    if (first) setModelId(first.id);
+                    if (first) {
+                      setModelId(first.id);
+                      setThinkingLevel(preferredThinkingLevel(first));
+                    }
                     setOauth(null);
                     setError(null);
                   }}
@@ -215,7 +226,11 @@ export function OnboardingPage() {
               Model
               <select
                 value={selected?.id ?? modelId}
-                onChange={(e) => setModelId(e.target.value)}
+                onChange={(e) => {
+                  const next = modelsForProvider.find((entry) => entry.id === e.target.value);
+                  setModelId(e.target.value);
+                  setThinkingLevel((current) => preferredThinkingLevel(next, current));
+                }}
                 className="mt-2 w-full rounded-[11px] border border-[#26262A] bg-transparent px-3.5 py-3 text-[#ECECEE]"
               >
                 {modelsForProvider.map((entry) => (
@@ -226,6 +241,24 @@ export function OnboardingPage() {
               </select>
             </label>
             <p className="mt-2 text-[13px] text-[#85858A]">{selected?.billing}</p>
+            <label className="mt-4 block text-sm text-[#85858A]">
+              Reasoning effort
+              <select
+                value={thinkingLevel}
+                onChange={(e) => setThinkingLevel(e.target.value as ModelThinkingLevel)}
+                disabled={!selected?.thinkingLevels.length}
+                className="mt-2 w-full rounded-[11px] border border-[#26262A] bg-transparent px-3.5 py-3 text-[#ECECEE] disabled:opacity-50"
+              >
+                {(selected?.thinkingLevels ?? ["off"]).map((level) => (
+                  <option key={level} value={level}>
+                    {THINKING_LEVEL_LABELS[level]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="mt-2 text-[13px] text-[#85858A]">
+              Higher effort can improve difficult tasks but may use more tokens and take longer.
+            </p>
             {deviceSignIn ? (
               <div className="mt-4">
                 {oauth ? (

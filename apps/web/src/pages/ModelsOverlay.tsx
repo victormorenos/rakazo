@@ -1,12 +1,20 @@
+import type { ModelThinkingLevel } from "@rakazo/contracts";
 import { useEffect, useMemo, useState } from "react";
 import { rpc } from "../lib/rpc";
-import { type CatalogEntry, type ModelCredential, providerHint } from "./model-config";
+import {
+  type CatalogEntry,
+  type ModelCredential,
+  preferredThinkingLevel,
+  providerHint,
+  THINKING_LEVEL_LABELS,
+} from "./model-config";
 
 export function ModelsOverlay({ onClose }: { onClose: () => void }) {
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [credentials, setCredentials] = useState<ModelCredential[]>([]);
   const [provider, setProvider] = useState("openrouter");
   const [modelId, setModelId] = useState("");
+  const [thinkingLevel, setThinkingLevel] = useState<ModelThinkingLevel>("off");
   const [query, setQuery] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [oauth, setOauth] = useState<{
@@ -30,16 +38,22 @@ export function ModelsOverlay({ onClose }: { onClose: () => void }) {
     const current =
       rows.find((row) => row.isDefault) ??
       (me.defaultProvider
-        ? { provider: me.defaultProvider, defaultModel: me.defaultModel }
+        ? {
+            provider: me.defaultProvider,
+            defaultModel: me.defaultModel,
+            defaultThinkingLevel: null,
+          }
         : undefined);
     const preferredProvider = current?.provider ?? models[0]?.provider ?? "openrouter";
     const providerModels = models.filter((entry) => entry.provider === preferredProvider);
     setProvider(preferredProvider);
-    setModelId(
-      (current?.defaultModel && providerModels.some((entry) => entry.id === current.defaultModel)
+    const preferredModelId =
+      current?.defaultModel && providerModels.some((entry) => entry.id === current.defaultModel)
         ? current.defaultModel
-        : providerModels[0]?.id) ?? "",
-    );
+        : providerModels[0]?.id;
+    const preferredModel = providerModels.find((entry) => entry.id === preferredModelId);
+    setModelId(preferredModelId ?? "");
+    setThinkingLevel(preferredThinkingLevel(preferredModel, current?.defaultThinkingLevel));
   }
 
   useEffect(() => {
@@ -82,7 +96,10 @@ export function ModelsOverlay({ onClose }: { onClose: () => void }) {
     setProvider(next);
     const row = credentials.find((entry) => entry.provider === next);
     const first = catalog.find((entry) => entry.provider === next);
-    setModelId(row?.defaultModel ?? first?.id ?? "");
+    const nextModelId = row?.defaultModel ?? first?.id ?? "";
+    const nextModel = catalog.find((entry) => entry.provider === next && entry.id === nextModelId);
+    setModelId(nextModelId);
+    setThinkingLevel(preferredThinkingLevel(nextModel, row?.defaultThinkingLevel));
     setApiKey("");
     setOauth(null);
     setError(null);
@@ -96,6 +113,7 @@ export function ModelsOverlay({ onClose }: { onClose: () => void }) {
       await rpc.models.setDefault({
         provider: selected.provider,
         modelId: selected.id,
+        thinkingLevel,
       });
       await refresh();
     } catch (err) {
@@ -145,6 +163,7 @@ export function ModelsOverlay({ onClose }: { onClose: () => void }) {
           await rpc.models.setDefault({
             provider: selected.provider,
             modelId: selected.id,
+            thinkingLevel,
           });
           setOauth(null);
           await refresh();
@@ -201,6 +220,11 @@ export function ModelsOverlay({ onClose }: { onClose: () => void }) {
                       <span className="text-[12.5px] text-[#85858A]">
                         {row.defaultModel ?? row.provider}
                       </span>
+                      {row.defaultThinkingLevel ? (
+                        <span className="text-[12px] text-[#85858A]">
+                          {THINKING_LEVEL_LABELS[row.defaultThinkingLevel]}
+                        </span>
+                      ) : null}
                       {row.isDefault ? (
                         <span className="rounded-full bg-[rgba(78,203,113,.12)] px-2 py-0.5 text-[11.5px] text-[#4ECB71]">
                           Default
@@ -244,7 +268,11 @@ export function ModelsOverlay({ onClose }: { onClose: () => void }) {
               Model
               <select
                 value={selected?.id ?? modelId}
-                onChange={(event) => setModelId(event.target.value)}
+                onChange={(event) => {
+                  const next = modelsForProvider.find((entry) => entry.id === event.target.value);
+                  setModelId(event.target.value);
+                  setThinkingLevel((current) => preferredThinkingLevel(next, current));
+                }}
                 className="mt-2 w-full rounded-[11px] border border-[#26262A] bg-[#121214] px-3.5 py-3 text-[14.5px] text-[#ECECEE] outline-none"
               >
                 {modelsForProvider.map((entry) => (
@@ -255,6 +283,25 @@ export function ModelsOverlay({ onClose }: { onClose: () => void }) {
               </select>
             </label>
             <p className="mt-2 text-[13px] leading-[1.4] text-[#85858A]">{selected?.billing}</p>
+
+            <label className="mt-4 block text-[14px] text-[#85858A]">
+              Reasoning effort
+              <select
+                value={thinkingLevel}
+                onChange={(event) => setThinkingLevel(event.target.value as ModelThinkingLevel)}
+                disabled={!selected?.thinkingLevels.length}
+                className="mt-2 w-full rounded-[11px] border border-[#26262A] bg-[#121214] px-3.5 py-3 text-[14.5px] text-[#ECECEE] outline-none disabled:opacity-50"
+              >
+                {(selected?.thinkingLevels ?? ["off"]).map((level) => (
+                  <option key={level} value={level}>
+                    {THINKING_LEVEL_LABELS[level]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="mt-2 text-[13px] leading-[1.4] text-[#85858A]">
+              Higher effort can improve difficult tasks but may use more tokens and take longer.
+            </p>
 
             {connected.length ? (
               <div className="mt-4 rounded-[11px] border border-[#26262A] px-3.5 py-3 text-[13.5px] text-[#C9C9CE]">

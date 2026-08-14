@@ -14,6 +14,7 @@ import {
   MemoryDocumentSchema,
   MeSchema,
   ModelCredentialSchema,
+  ModelThinkingLevelSchema,
   RoutineSchema,
   ThreadSnapshotSchema,
   UpdateBotInput,
@@ -48,6 +49,7 @@ export const appContract = {
           id: z.string(),
           label: z.string(),
           billing: z.string(),
+          thinkingLevels: z.array(ModelThinkingLevelSchema),
           auth: z.enum(["api-key", "oauth", "both"]).optional(),
           oauthLabel: z.string().optional(),
           subscription: z.boolean().optional(),
@@ -92,7 +94,13 @@ export const appContract = {
         ]),
       ),
     setDefault: oc
-      .input(z.object({ provider: z.string(), modelId: z.string() }))
+      .input(
+        z.object({
+          provider: z.string(),
+          modelId: z.string(),
+          thinkingLevel: ModelThinkingLevelSchema.optional(),
+        }),
+      )
       .output(z.object({ ok: z.literal(true) })),
   },
   bots: {

@@ -2,8 +2,10 @@ import { Agent, type AgentTool } from "@earendil-works/pi-agent-core";
 import {
   type Api,
   type Credential,
+  clampThinkingLevel,
   type Model,
   type Models,
+  type ModelThinkingLevel,
   type OAuthCredential,
   Type,
 } from "@earendil-works/pi-ai";
@@ -62,6 +64,7 @@ export class PiAgentRuntime implements AgentRuntime {
           queue.push({ type: "done" });
           return;
         }
+        const thinkingLevel = resolveThinkingLevel(model, request.model.thinkingLevel);
 
         const apiKey = request.model.apiKey ?? process.env.OPENROUTER_API_KEY;
         const toolDefs = request.tools.length ? request.tools : builtinAgentTools;
@@ -71,6 +74,7 @@ export class PiAgentRuntime implements AgentRuntime {
           request,
           models,
           model,
+          thinkingLevel,
           apiKey,
           nestedAgents,
           subagentGate: createGate(MAX_PARALLEL_SUBAGENTS),
@@ -88,7 +92,7 @@ export class PiAgentRuntime implements AgentRuntime {
               request.instructions ||
               "You are a Rakazo bot with a real computer. Use write_file, shell, remember, and request_takeover when they are the right tools. Be concise.",
             model,
-            thinkingLevel: "off",
+            thinkingLevel,
             tools,
             messages: history,
           },
@@ -167,6 +171,17 @@ export class PiAgentRuntime implements AgentRuntime {
       running.delete(request.runId);
     }
   }
+}
+
+/**
+ * Resolve the user-facing effort setting against the selected model's catalog.
+ * Older credentials have no stored value and retain the historical `off` default.
+ */
+export function resolveThinkingLevel(
+  model: Model<Api>,
+  requested?: ModelThinkingLevel,
+): ModelThinkingLevel {
+  return clampThinkingLevel(model, requested ?? "off");
 }
 
 function modelsForRequest(request: AgentRunRequest, provider: string): Models {
@@ -396,7 +411,7 @@ async function executeSubagent(host: ToolHost, executionId: string, args: Record
         .filter(Boolean)
         .join(" "),
       model: host.model,
-      thinkingLevel: "off",
+      thinkingLevel: host.thinkingLevel,
       tools: toAgentTools(childDefs, nestedHost),
       messages: [],
     },
@@ -610,6 +625,7 @@ interface ToolHost {
   request: AgentRunRequest;
   models: Models;
   model: Model<Api>;
+  thinkingLevel: ModelThinkingLevel;
   apiKey: string | undefined;
   nestedAgents: Set<Agent>;
   subagentGate: { acquire(): Promise<void>; release(): void };

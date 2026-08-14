@@ -163,6 +163,21 @@ export const ThreadSnapshotSchema = z.object({
 });
 export type ThreadSnapshot = z.infer<typeof ThreadSnapshotSchema>;
 
+/**
+ * Normalized reasoning/effort levels understood by the Pi runtime.
+ * Providers may expose only a subset of these levels in the model catalog.
+ */
+export const ModelThinkingLevelSchema = z.enum([
+  "off",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+]);
+export type ModelThinkingLevel = z.infer<typeof ModelThinkingLevelSchema>;
+
 export const ModelCredentialSchema = z.object({
   id: Id,
   provider: z.string(),
@@ -170,6 +185,7 @@ export const ModelCredentialSchema = z.object({
   hasKey: z.boolean(),
   isDefault: z.boolean(),
   defaultModel: z.string().nullable(),
+  defaultThinkingLevel: ModelThinkingLevelSchema.nullable(),
 });
 
 export const DeploymentSettingsSchema = z.object({

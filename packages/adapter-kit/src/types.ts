@@ -1,4 +1,4 @@
-import type { SandboxKind } from "@rakazo/contracts";
+import type { ModelThinkingLevel, SandboxKind } from "@rakazo/contracts";
 
 export interface AdapterContext {
   operationId: string;
@@ -180,6 +180,8 @@ export interface AgentRunRequest {
   model: {
     provider: string;
     id: string;
+    /** Normalized Pi reasoning/effort level for this run. */
+    thinkingLevel?: ModelThinkingLevel;
     apiKey?: string;
     /** OAuth credential resolved from the encrypted app store for this run. */
     oauth?: AgentModelOAuthCredential;
