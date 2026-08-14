@@ -58,7 +58,9 @@ compose=(docker compose --env-file "$ENV_FILE" --project-name "$COMPOSE_PROJECT_
 "${compose[@]}" stop api worker supervisor web >/dev/null 2>&1 || true
 "${compose[@]}" up -d postgres
 attempt=0
-until "${compose[@]}" exec -T postgres pg_isready -U "$PG_USER" -d "$PG_DB" >/dev/null 2>&1; do
+until "${compose[@]}" exec -T postgres sh -c \
+    'test "$(cat /proc/1/comm)" = postgres' >/dev/null 2>&1 \
+  && "${compose[@]}" exec -T postgres pg_isready -U "$PG_USER" -d "$PG_DB" >/dev/null 2>&1; do
   if (( attempt >= POSTGRES_READY_TIMEOUT )); then
     echo "PostgreSQL did not become ready within ${POSTGRES_READY_TIMEOUT}s" >&2
     "${compose[@]}" ps >&2 || true
