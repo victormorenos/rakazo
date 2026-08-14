@@ -1,7 +1,10 @@
 import http from "node:http";
 import net from "node:net";
 import path from "node:path";
-import { resolveAuthSecret } from "@rakazo/core";
+// Import the source module directly while Vite is loading this TypeScript
+// config. Importing the workspace package here makes Node resolve its .js
+// re-exports before the TypeScript sources have been bundled in Docker.
+import { resolveAuthSecret } from "../../packages/core/src/secrets-guard.js";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type PreviewServer, type ViteDevServer } from "vite";
