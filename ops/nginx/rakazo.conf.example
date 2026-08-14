@@ -7,6 +7,7 @@
 # the destination VPS; certificate and key files must never enter Git.
 server {
     listen 80;
+    listen [::]:80;
     server_name steverakazo.professordoiphone.com.br;
 
     location ^~ /.well-known/acme-challenge/ {
@@ -21,7 +22,9 @@ server {
 }
 
 server {
-    listen 443 ssl http2;
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
     server_name steverakazo.professordoiphone.com.br;
 
     ssl_certificate /etc/letsencrypt/live/steverakazo.professordoiphone.com.br/fullchain.pem;
