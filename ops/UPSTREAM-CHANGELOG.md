@@ -28,7 +28,7 @@ elie222/rakazo:main  ->  victormorenos/rakazo:main  ->  product (deploy)
 
 | ID | Change | Upstream target | Head | Status | Architectural area |
 | --- | --- | --- | --- | --- | --- |
-| UP-001 | [Sanitize connector tool names for OpenAI Codex](https://github.com/elie222/rakazo/pull/1) | `elie222/rakazo:main` | `agent/sanitize-codex-tool-names` / `6681843` | Draft PR opened 2026-08-14 | Pi adapter boundary; connector/tool compatibility |
+| UP-001 | [Sanitize connector tool names for OpenAI Codex](https://github.com/elie222/rakazo/pull/1) | `elie222/rakazo:main` | `6681843` (merged as `d29c009`) | Merged upstream 2026-08-14 | Pi adapter boundary; connector/tool compatibility |
 
 ### UP-001 — connector tool-name compatibility
 
@@ -44,13 +44,16 @@ elie222/rakazo:main  ->  victormorenos/rakazo:main  ->  product (deploy)
 - **Product source:** `product` commit `fd39f9d` was validated in the fork;
   contribution commit `6681843` was reapplied on the current upstream base so
   product-only changes are not included in the PR.
-- **Validation:** `pnpm verify:fast` (147 passed, 18 skipped), `pnpm check`
-  (19 tasks passed), `pnpm lint` (passed with an existing Biome deprecation
-  notice), and `git diff --check`.
-- **Product follow-up after merge:** fetch the merged upstream commit, fast-
-  forward fork `main`, merge `main` into `product`, remove any duplicate
-  implementation if necessary, rerun the full gates, and deploy only the
-  tested `product` commit.
+- **Validation before integration:** `pnpm verify:fast` (150 passed, 18
+  skipped), `pnpm check` (19 tasks passed), and `git diff --check`.
+- **Product follow-up after merge:** completed on 2026-08-14. Fork `main` was
+  fast-forwarded from `c4a5f9b` to upstream merge `d29c009`; `product` was then
+  merged from `main`. The duplicate local tool-name implementation was
+  reconciled with the canonical upstream implementation while preserving the
+  product-only OAuth and model-effort behavior.
+- **Lint note:** `pnpm lint` remains blocked by a pre-existing import-order and
+  formatting failure in `apps/web/vite.config.ts`; this merge did not modify
+  that file. The Biome configuration deprecation is informational.
 - **Conflict note:** direct cherry-pick of the fork commit onto the current
   upstream base conflicted in `pi-runtime.ts`; future ports must preserve the
   upstream implementation around the changed tool-building path.
